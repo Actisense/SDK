@@ -48,8 +48,23 @@ mode is left unchanged.
 `OperatingModeName(OperatingMode)` returns a human-readable string for
 logging.
 
-> **Note:** Some devices restart their protocol stacks when the mode changes;
-> expect a brief gap in received traffic after a successful set.
+> **Note:** `ErrorCode::Ok` means the device **accepted** the mode, not that it
+> has applied it. The device restarts its protocol stacks and rebuilds its
+> routes in a reconfiguration that runs afterwards, typically 0.5 to 1.5 s
+> later, so expect a brief gap in received traffic. Until then, data still takes
+> the old mode's routes. The device announces the end of the reconfiguration
+> with the unsolicited [Mode Change](unsolicited-messages.md#mode-change-0xf5)
+> event (`messageType == "ModeChange"`), which is sent to the host that issued
+> the set. Wait for it before relying on the new mode.
+>
+> A set of a **different** mode while an earlier change, or a configuration
+> import, is still being applied is refused with device error -3694
+> (`ES36_OPERATING_MODE_BUSY`), surfaced as `ErrorCode::BemDeviceError`, and the
+> device is left as it was. Retry once the Mode Change event has arrived. A set
+> repeating the mode already being applied is answered `Ok` and does not start a
+> second reconfiguration. Firmware that predates the Mode Change event never
+> sends it, so a host that must work with older devices should also time out
+> after a few seconds.
 
 ---
 

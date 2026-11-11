@@ -23,6 +23,7 @@
 
 #include "core/bem_helpers.hpp"
 #include "core/supported_pgn_list_walk.hpp"
+#include "protocols/bem/bem_commands/mode_change.hpp"
 #include "protocols/bem/bem_commands/product_info.hpp"
 #include "protocols/bem/bem_wrap_126720.hpp"
 #include "protocols/bem/bem_wrap_parlb.hpp"
@@ -798,7 +799,7 @@ namespace Actisense
 			ResponseOrigin origin = detail::makeOrigin(*this, srcAddr);
 			detail::stampOriginFromResponse(origin, response);
 
-			/* Unsolicited response: decode known F0/F1/F2/F4 types into typed events.
+			/* Unsolicited response: decode known F0/F1/F2/F4/F5 types into typed events.
 			   On decode failure, fall through to the generic emission below so
 			   consumers still see something. */
 			const auto bemId = static_cast<BemCommandId>(response.header.bemId);
@@ -850,8 +851,18 @@ namespace Actisense
 						}
 						break;
 					}
+					case BemCommandId::ModeChange: {
+						ModeChangeData data;
+						if (decodeModeChange(response.data, data, decodeError)) {
+							typedEvent.messageType = "ModeChange";
+							typedEvent.payload = data;
+							eventCallback_(EventVariant{typedEvent});
+							emitted = true;
+						}
+						break;
+					}
 					default:
-						/* Remaining unsolicited IDs (0xF3, 0xF5-0xFF) have no typed
+						/* Remaining unsolicited IDs (0xF3, 0xF6-0xFF) have no typed
 						   decoder yet; fall through to generic emission. */
 						break;
 				}

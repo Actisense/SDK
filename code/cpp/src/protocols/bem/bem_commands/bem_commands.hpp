@@ -96,6 +96,7 @@ namespace Actisense
 			ErrorReport = 0xF1,	  ///< (Unsolicited) error report information
 			SystemStatus = 0xF2,  ///< (Unsolicited) System status information
 			NegativeAck = 0xF4,	  ///< (Unsolicited) negative acknowledgement
+			ModeChange = 0xF5,	  ///< (Unsolicited) operating-mode change applied
 		};
 
 		/**************************************************************************/ /**
@@ -164,6 +165,8 @@ namespace Actisense
 					return "SystemStatus";
 				case BemCommandId::NegativeAck:
 					return "NegativeAck";
+				case BemCommandId::ModeChange:
+					return "ModeChange";
 				default:
 					return "BEM-0x" + std::to_string(static_cast<unsigned>(id));
 			}

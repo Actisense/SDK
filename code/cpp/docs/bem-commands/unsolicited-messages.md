@@ -13,6 +13,7 @@ Dispatch on `ParsedMessageEvent::messageType`:
 | Error Report | `0xF1` | `"ErrorReport"` | `ErrorReportData` | Device has detected a fault condition |
 | System Status | `0xF2` | `"SystemStatus"` | `SystemStatusData` | Periodic / on-change device status |
 | Negative Ack | `0xF4` | `"NegativeAck"` | `NegativeAckData` | A previous command was rejected |
+| Mode Change | `0xF5` | `"ModeChange"` | `ModeChangeData` | An operating-mode change has been applied |
 
 The payload structs are declared in `public/bem_responses/unsolicited.hpp`
 (also reachable via the `public/api.hpp` umbrella). See
@@ -106,9 +107,38 @@ correlating (for example commands issued by another host on a shared bus).
 
 ---
 
+## Mode Change (`0xF5`)
+
+Sent once an operating-mode change has been **applied**: from then on the
+device routes and encodes data as the new mode does. A successful
+`setOperatingMode()` only means the device accepted the mode; the
+reconfiguration that applies it follows, typically 0.5 to 1.5 s later. See
+[Get / Set Operating Mode](device-information.md#get--set-operating-mode-0x11).
+Wire-protocol detail:
+[mode-change.md](../../../../docs/DataFormats/Binary/bem-detail/mode-change.md).
+
+The host link that issued the set always receives it, whatever its P-Code
+setting. Other links receive it only where P-Codes are enabled, so a change
+made from the web interface or the MODE pin is announced there too. The decoded
+`ModeChangeData` carries the operating mode now applied and the baud rate of the
+link it arrived on (0 for a TCP link):
+
+```cpp
+if (msg->messageType == "ModeChange") {
+    const auto& change = std::any_cast<const ModeChangeData&>(msg->payload);
+    const auto mode = static_cast<OperatingMode>(change.operatingMode);
+    /* the new routes are in place: safe to rely on `mode` from here */
+}
+```
+
+Firmware that predates this message never sends it, so fall back to a
+time-out when talking to older devices.
+
+---
+
 ## Putting it together
 
-The session decodes the four known unsolicited types (F0/F1/F2/F4) into
+The session decodes the five known unsolicited types (F0/F1/F2/F4/F5) into
 typed `ParsedMessageEvent`s for you — correlate-or-typed-dispatch happens
 inside the SDK. A minimal customer-side dispatcher just switches on
 `messageType` and casts the payload:
@@ -116,7 +146,8 @@ inside the SDK. A minimal customer-side dispatcher just switches on
 The payload structs are public — include
 `public/bem_responses/unsolicited.hpp` (or the individual
 `public/bem_responses/<type>.hpp` headers) for `SystemStatusData`,
-`StartupStatusData`, `ErrorReportData` and `NegativeAckData`; no internal
+`StartupStatusData`, `ErrorReportData`, `NegativeAckData` and
+`ModeChangeData`; no internal
 `protocols/` include is needed. The typed payloads do **not** carry
 the BEM reply header, so the responding device's identity travels in
 `ParsedMessageEvent::origin` — an optional `ResponseOrigin` with `modelId`,
@@ -136,8 +167,10 @@ if (auto* msg = std::get_if<ParsedMessageEvent>(&event);
         onSystemStatus(std::any_cast<const SystemStatusData&>(msg->payload));
     } else if (msg->messageType == "NegativeAck") {
         onNegativeAck(std::any_cast<const NegativeAckData&>(msg->payload));
+    } else if (msg->messageType == "ModeChange") {
+        onModeChange(std::any_cast<const ModeChangeData&>(msg->payload));
     } else if (msg->messageType.starts_with("BEM_Response_")) {
-        /* Untyped fallback (0xF3, 0xF5-0xFF, or a decode failure on one of
+        /* Untyped fallback (0xF3, 0xF6-0xFF, or a decode failure on one of
            the typed IDs — the ErrorCallback also fires in that case).
            Payload is the raw BemResponse. */
     }

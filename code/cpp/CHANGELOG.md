@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Mode Change unsolicited message (BEM 0xF5): `messageType == "ModeChange"`.**
+  A successful `setOperatingMode()` means the device *accepted* the mode. The
+  device reports it at once, but it rebuilds its routes in a reconfiguration
+  that runs afterwards, typically 0.5 to 1.5 s later, and until then data still
+  takes the old mode's routes. Devices now announce the end of that
+  reconfiguration with the Mode Change message. It always reaches the host that
+  issued the set, whatever its P-Code setting, and reaches other links where
+  P-Codes are enabled. The session decodes it into a typed `ParsedMessageEvent`
+  with a new public `ModeChangeData` payload (`operatingMode`, `baudRate`),
+  declared in `public/bem_responses/mode_change.hpp` and pulled in by
+  `public/bem_responses/unsolicited.hpp`. `BemCommandId::ModeChange` names the
+  id. 0xF5 used to fall through to the generic `"BEM_Response_F5"` event, but no
+  earlier firmware ever sent it, so nothing could have depended on that. A
+  payload shorter than 6 bytes still falls back to the generic event and
+  reports `ErrorCode::MalformedFrame`. Firmware that predates the message never
+  sends it: keep a time-out fallback for older devices. See
+  `docs/DataFormats/Binary/bem-detail/mode-change.md` and
+  `docs/bem-commands/unsolicited-messages.md`.
+
+- **Set Operating Mode can now be refused while the device is reconfiguring.**
+  A set of a *different* mode while an earlier change, or a configuration
+  import, is still being applied is refused with device error -3694
+  (`ES36_OPERATING_MODE_BUSY`), surfaced as `ErrorCode::BemDeviceError`, and
+  nothing changes. A set repeating the mode already being applied is answered
+  `Ok` without starting a second reconfiguration. No SDK code changes: this is
+  device behaviour, documented in
+  `docs/DataFormats/Binary/bem-detail/operating-mode.md` and
+  `docs/bem-commands/device-information.md`.
+
 - **Port Inventory command (BEM 0x1B) — `RemoteDevice::getPortInventory()`.**
   A device numbers its communication ports three unrelated ways and, until now,
   a host could reconcile none of them from the wire: System Status reports

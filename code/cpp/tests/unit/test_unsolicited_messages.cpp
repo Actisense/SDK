@@ -10,6 +10,7 @@
 /* Dependent includes ------------------------------------------------------- */
 #include "protocols/bem/bem_commands/startup_status.hpp"
 #include "protocols/bem/bem_commands/error_report.hpp"
+#include "protocols/bem/bem_commands/mode_change.hpp"
 #include "protocols/bem/bem_commands/negative_ack.hpp"
 #include "protocols/bem/bem_commands/system_status.hpp"
 #include "protocols/bem/bem_commands/bem_commands.hpp"
@@ -613,6 +614,7 @@ TEST_F(UnsolicitedMessagesTest, BemCommandId_UnsolicitedRange)
 	EXPECT_TRUE(isBemUnsolicited(BemCommandId::ErrorReport));
 	EXPECT_TRUE(isBemUnsolicited(BemCommandId::SystemStatus));
 	EXPECT_TRUE(isBemUnsolicited(BemCommandId::NegativeAck));
+	EXPECT_TRUE(isBemUnsolicited(BemCommandId::ModeChange));
 
 	/* Non-unsolicited commands should return false */
 	EXPECT_FALSE(isBemUnsolicited(BemCommandId::ReInitMainApp));
@@ -626,6 +628,40 @@ TEST_F(UnsolicitedMessagesTest, BemCommandIdToString_Unsolicited)
 	EXPECT_EQ(bemCommandIdToString(BemCommandId::ErrorReport), "ErrorReport");
 	EXPECT_EQ(bemCommandIdToString(BemCommandId::SystemStatus), "SystemStatus");
 	EXPECT_EQ(bemCommandIdToString(BemCommandId::NegativeAck), "NegativeAck");
+	EXPECT_EQ(bemCommandIdToString(BemCommandId::ModeChange), "ModeChange");
+}
+
+/* Mode Change (0xF5) Tests ------------------------------------------------- */
+
+TEST_F(UnsolicitedMessagesTest, ModeChange_Decode)
+{
+	/* mode = 0x0014, baud = 0x00038400 (230400), both little-endian */
+	const std::array<uint8_t, 6> data = { 0x14, 0x00, 0x00, 0x84, 0x03, 0x00 };
+
+	ModeChangeData change;
+	EXPECT_TRUE(decodeModeChange(data, change, m_error));
+	EXPECT_TRUE(m_error.empty());
+	EXPECT_EQ(change.operatingMode, 0x0014u);
+	EXPECT_EQ(change.baudRate, 230400u);
+}
+
+TEST_F(UnsolicitedMessagesTest, ModeChange_DecodeIgnoresTrailingBytes)
+{
+	const std::array<uint8_t, 8> data = { 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0xAA, 0xBB };
+
+	ModeChangeData change;
+	EXPECT_TRUE(decodeModeChange(data, change, m_error));
+	EXPECT_EQ(change.operatingMode, 0x0005u);
+	EXPECT_EQ(change.baudRate, 0u);
+}
+
+TEST_F(UnsolicitedMessagesTest, ModeChange_DecodeTooShort)
+{
+	const std::array<uint8_t, 5> data = { 0x05, 0x00, 0x00, 0x00, 0x00 };
+
+	ModeChangeData change;
+	EXPECT_FALSE(decodeModeChange(data, change, m_error));
+	EXPECT_FALSE(m_error.empty());
 }
 
 } /* namespace Test */

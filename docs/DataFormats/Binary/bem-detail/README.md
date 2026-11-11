@@ -50,3 +50,4 @@ Here is the table of implemented BST-BEM encoders & decoders for the Actisense S
 | [System status](system-status.md) | - | A0H | F2H |
 | [Analogue sample](analogue-sample.md) | - | A0H | F3H |
 | [Negative Ack](negative-ack.md) | - | A0H | F4H |
+| [Mode Change](mode-change.md) | - | A0H | F5H |

@@ -14,6 +14,7 @@
 #include "core/session_impl.hpp"
 #include "protocols/bdtp/bdtp_protocol.hpp"
 #include "protocols/bem/bem_commands/error_report.hpp"
+#include "protocols/bem/bem_commands/mode_change.hpp"
 #include "protocols/bem/bem_commands/negative_ack.hpp"
 #include "protocols/bem/bem_commands/startup_status.hpp"
 #include "protocols/bem/bem_commands/system_status.hpp"
@@ -438,15 +439,15 @@ TEST_F(SessionUnsolicitedTest, RemoteUnwrap_StartupStatus_EmitsTypedEvent)
 	EXPECT_EQ(ev.origin->n2kSourceAddress, 200u);
 }
 
-/* Unhandled unsolicited type --------------------------------------------- */
+/* Mode Change (0xF5) ------------------------------------------------------ */
 
-TEST_F(SessionUnsolicitedTest, UnknownUnsolicitedFallsBackToGeneric)
+TEST_F(SessionUnsolicitedTest, ModeChange_EmitsTypedEvent)
 {
-	/* Convention: 0xF3 and 0xF5-0xFF are the untyped unsolicited pool. F2
-	   moved into the typed-dispatch set in GIT-101 so this test uses F5 as
-	   the next available negative-case anchor. If a future ticket types
-	   F5, pick another from the same pool and update this comment. */
-	const std::vector<uint8_t> payload = { 0xAA, 0xBB };
+	/* operatingMode = 0x0005, baudRate = 115200 (0x0001C200) */
+	const std::vector<uint8_t> payload = {
+		0x05, 0x00,                    /* operatingMode LE */
+		0x00, 0xC2, 0x01, 0x00         /* baudRate LE */
+	};
 
 	injectUnsolicited(0xF5, /*headerErrorCode=*/0, payload);
 
@@ -454,8 +455,52 @@ TEST_F(SessionUnsolicitedTest, UnknownUnsolicitedFallsBackToGeneric)
 
 	std::lock_guard<std::mutex> lk(mutex_);
 	ASSERT_EQ(events_.size(), 1u);
+	const auto& ev = events_[0];
+	EXPECT_EQ(ev.protocol, "bem");
+	EXPECT_EQ(ev.messageType, "ModeChange");
+
+	const auto& data = std::any_cast<const ModeChangeData&>(ev.payload);
+	EXPECT_EQ(data.operatingMode, 0x0005u);
+	EXPECT_EQ(data.baudRate, 115200u);
+	ASSERT_TRUE(ev.origin.has_value());
+	EXPECT_EQ(ev.origin->path, TransportPath::Local);
+	EXPECT_TRUE(errors_.empty());
+}
+
+TEST_F(SessionUnsolicitedTest, ShortModeChange_FallsBackToGenericAndReportsError)
+{
+	const std::vector<uint8_t> payload = { 0x05, 0x00 };
+
+	injectUnsolicited(0xF5, /*headerErrorCode=*/0, payload);
+
+	ASSERT_TRUE(waitForEvent());
+
+	std::lock_guard<std::mutex> lk(mutex_);
+	ASSERT_EQ(events_.size(), 1u);
+	EXPECT_NE(events_[0].messageType, "ModeChange");
+	ASSERT_FALSE(errors_.empty());
+	EXPECT_NE(errors_.front().second.find("ModeChange"), std::string::npos);
+}
+
+/* Unhandled unsolicited type --------------------------------------------- */
+
+TEST_F(SessionUnsolicitedTest, UnknownUnsolicitedFallsBackToGeneric)
+{
+	/* Convention: 0xF3 and 0xF6-0xFF are the untyped unsolicited pool. F2
+	   moved into the typed-dispatch set in GIT-101 and F5 when Mode Change
+	   got its typed decoder, so this test uses F6 as the next anchor. If
+	   a future ticket types F6, pick another from the same pool and update
+	   this comment. */
+	const std::vector<uint8_t> payload = { 0xAA, 0xBB };
+
+	injectUnsolicited(0xF6, /*headerErrorCode=*/0, payload);
+
+	ASSERT_TRUE(waitForEvent());
+
+	std::lock_guard<std::mutex> lk(mutex_);
+	ASSERT_EQ(events_.size(), 1u);
 	EXPECT_EQ(events_[0].protocol, "bem");
-	EXPECT_NE(events_[0].messageType.find("F5"), std::string::npos);
+	EXPECT_NE(events_[0].messageType.find("F6"), std::string::npos);
 	EXPECT_TRUE(errors_.empty());
 }
 
