@@ -206,6 +206,12 @@ namespace Actisense
 				case -979:
 					return "Invalid PGN mask";
 
+				// Operating mode errors (Section 36: -3699 to -3694)
+				case -3698:
+					return "Operating mode not valid for this device";
+				case -3694:
+					return "Operating mode change still being applied";
+
 				// Hardware/device errors
 				case -2099:
 					return "Hardware not present";

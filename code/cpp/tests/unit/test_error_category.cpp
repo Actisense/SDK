@@ -190,6 +190,8 @@ TEST_F(ExtendedErrorTest, BemDeviceErrorMessages)
 	EXPECT_EQ(bemDeviceErrorMessage(-87), "Timed out");
 	EXPECT_EQ(bemDeviceErrorMessage(-91), "Invalid checksum");
 	EXPECT_EQ(bemDeviceErrorMessage(-1077), "Target device detected error");
+	EXPECT_EQ(bemDeviceErrorMessage(-3698), "Operating mode not valid for this device");
+	EXPECT_EQ(bemDeviceErrorMessage(-3694), "Operating mode change still being applied");
 
 	/* Unknown code should return generic message */
 	EXPECT_FALSE(bemDeviceErrorMessage(-99999).empty());

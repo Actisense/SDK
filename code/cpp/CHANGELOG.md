@@ -33,8 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   import, is still being applied is refused with device error -3694
   (`ES36_OPERATING_MODE_BUSY`), surfaced as `ErrorCode::BemDeviceError`, and
   nothing changes. A set repeating the mode already being applied is answered
-  `Ok` without starting a second reconfiguration. No SDK code changes: this is
-  device behaviour, documented in
+  `Ok` without starting a second reconfiguration. `bemDeviceErrorMessage()` now
+  names -3694 ("Operating mode change still being applied") and -3698 ("Operating
+  mode not valid for this device"), so the callback's error text says why.
+  Documented in
   `docs/DataFormats/Binary/bem-detail/operating-mode.md` and
   `docs/bem-commands/device-information.md`.
 

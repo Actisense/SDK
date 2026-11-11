@@ -28,9 +28,9 @@ The standard BEM Response Header. Its error code is always 0 (ES_NoError).
 | 0-1     | Operating mode now applied | 2 bytes (uint16_t, LE) |
 | 2-5     | Baud rate of the link    | 4 bytes (uint32_t, LE) |
 
-**Baud rate**: the bit rate of the link the message is sent on: the serial
-interface's baud rate, or the CAN bit rate on the NMEA 2000 channel. It is 0 on a
-link that has none, such as a TCP data server.
+**Baud rate**: the bit rate of the link the message is sent on: the primary
+serial interface's baud rate, or the CAN bit rate on the NMEA 2000 channel. It is 0
+on any other link, such as a TCP data server or a second serial port.
 
 Decoders should ignore any bytes after offset 5, so that the payload can grow.
 
@@ -45,6 +45,10 @@ second one's completion is announced. A change can come from:
 - the MODE pin (CrossPoint products);
 - a Restore Defaults of the mode the device is in.
 
+A CrossPoint whose MODE pin selects a mode other than the stored one settles it
+just after start-up, so with P-Codes enabled a host sees one Mode Change message
+shortly after the [Startup Status](startup-status.md) at power-up.
+
 It goes to:
 
 - **the host link that sent the Set Operating Mode command** (a serial or USB
@@ -57,6 +61,14 @@ It goes to:
 A Set Operating Mode command that arrives over NMEA 2000 (PGN 126720), or
 through the web API, has no host link to answer on, so only the P-Code-gated
 copies are sent.
+
+When the change alters the port or protocol of the TCP data server the requesting
+host is connected to (switching into or out of an NSI mode, for example), the
+device restarts its data servers and that connection is dropped, so the message
+may not arrive on it. Reconnect and read the operating mode instead.
+
+Devices that apply a mode change without a separate reconfiguration (the EMU-1)
+never send this message, and accept a Set Operating Mode at any time.
 
 Firmware that predates this message never sends it. A host that must also work
 with such firmware should fall back to a time-out, a few seconds after the
