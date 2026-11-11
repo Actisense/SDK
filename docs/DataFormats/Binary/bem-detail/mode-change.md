@@ -42,12 +42,14 @@ second one's completion is announced. A change can come from:
 
 - a Set Operating Mode command;
 - the web interface;
-- the MODE pin (CrossPoint products);
+- the MODE pin, on products that have one;
 - a Restore Defaults of the mode the device is in.
 
-A CrossPoint whose MODE pin selects a mode other than the stored one settles it
+A product whose MODE pin selects a mode other than the stored one settles it
 just after start-up, so with P-Codes enabled a host sees one Mode Change message
-shortly after the [Startup Status](startup-status.md) at power-up.
+shortly after the [Startup Status](startup-status.md) at power-up. Until that
+message, a Set Operating Mode of another mode is refused with -3694 (see
+[Operating Mode](operating-mode.md)).
 
 It goes to:
 

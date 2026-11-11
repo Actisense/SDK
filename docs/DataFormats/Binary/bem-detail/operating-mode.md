@@ -53,6 +53,10 @@ FFFFF192H as a 32-bit value). Its data block holds the mode the device is in or
 is switching to. Wait for the Mode Change message, or retry after a second or
 two.
 
+This can also happen just after power-up: a product whose MODE pin selects a
+mode other than the stored one applies it
+then, and announces it with the Mode Change message.
+
 A Set naming the mode that is **already being applied** is treated as a repeat:
 it is answered with no error, does not start a second reconfiguration, and its
 host also gets the Mode Change message. During a configuration import, every
