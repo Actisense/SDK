@@ -91,28 +91,32 @@ def commit_exists(sha: str) -> bool:
 
 # --- range -----------------------------------------------------------------------------------
 
-def push_revisions(before: str, sha: str, ref: str) -> List[str]:
-    """The revisions a push brought in, as git rev-list arguments.
+def push_revisions(before: str, sha: str, ref: str, base: str = MAIN) -> List[str]:
+    """The revisions a push or pull request brought in, as git rev-list arguments.
 
     An ordinary push is before..sha. A new branch, a force-push or a manual run has no usable
     `before`: a branch then checks what it has that main lacks; main checks its tip commit.
-    On any branch but main, commits already on main (merged in from it) are excluded, so a
-    push is never blamed for someone else's code.
+    On any branch but main, commits already on `base` (main, or a pull request's base branch)
+    are excluded, so a push is never blamed for someone else's code. A pull request is given
+    no `before` (the workflow passes one only for a push), so every run checks all that the
+    pull request's merge commit adds to its base, not just the commits pushed last.
     """
     if before and before != ZERO_SHA and commit_exists(before):
         revisions = [f"{before}..{sha}"]
     elif ref == MAIN_REF:
         revisions = [f"{sha}^!"] if commit_exists(f"{sha}^") else [sha]
     else:
-        revisions = [sha, f"^{MAIN}"]
-    if ref != MAIN_REF and f"^{MAIN}" not in revisions:
-        revisions.append(f"^{MAIN}")
+        revisions = [sha, f"^{base}"]
+    if ref != MAIN_REF and f"^{base}" not in revisions:
+        revisions.append(f"^{base}")
     return revisions
 
 
 def command_range(_: Sequence[str]) -> int:
+    base_ref = os.environ.get("BASE_REF", "")          # a pull request's base branch
     revisions = push_revisions(os.environ.get("BEFORE", ""), os.environ["GITHUB_SHA"],
-                               os.environ.get("GITHUB_REF", ""))
+                               os.environ.get("GITHUB_REF", ""),
+                               f"origin/{base_ref}" if base_ref else MAIN)
     count = git("rev-list", "--count", *revisions).decode().strip()   # proves they resolve
     sys.stderr.write(f"control_bytes: {' '.join(revisions)} = {count} commits\n")
     print(" ".join(revisions))

@@ -40,10 +40,15 @@ jobs:
 
       # The range first, and each later step on its own `if`: a failing self-test must not
       # skip the check of the push itself.
-      - name: Commits in this push
+      # A pull request's `synchronize` event carries a `before` too (its previous head): using
+      # it would check only the commits pushed last, and pass a pull request that still holds
+      # an earlier bad byte. So only a push passes `before`; a pull request is checked whole,
+      # against its own base branch.
+      - name: Commits in this push or pull request
         id: range
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           revisions=$(python3 .github/scripts/control_bytes.py range)
           echo "revisions=$revisions" >> "$GITHUB_OUTPUT"

@@ -98,6 +98,19 @@ class RangeTest(Repo):
         self.assertEqual(control_bytes.push_revisions("", sha, "refs/pull/7/merge"),
                          [sha, "^origin/main"])
 
+    def test_a_pull_request_is_excluded_from_its_own_base_branch(self):
+        sha = self.commit("next")
+        self.assertEqual(
+            control_bytes.push_revisions("", sha, "refs/pull/7/merge", "origin/develop"),
+            [sha, "^origin/develop"])
+
+    def test_the_workflow_passes_before_only_for_a_push(self):
+        workflow = (pathlib.Path(control_bytes.__file__).resolve().parents[1] / "workflows"
+                    / "control-bytes.yml").read_text()
+        self.assertIn("BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}",
+                      workflow)
+        self.assertIn("BASE_REF: ${{ github.base_ref }}", workflow)
+
     def test_a_force_push_to_main_checks_its_tip_commit(self):
         sha = self.commit("next")
         self.assertEqual(control_bytes.push_revisions(control_bytes.ZERO_SHA, sha, "refs/heads/main"),
@@ -137,6 +150,52 @@ class ControlByteLinesTest(unittest.TestCase):
 
 
 class CheckTest(Repo):
+
+    def range_for(self, sha: str, ref: str, before: str = "", base_ref: str = "") -> list:
+        out = io.StringIO()
+        env = {"GITHUB_SHA": sha, "GITHUB_REF": ref, "BEFORE": before, "BASE_REF": base_ref}
+        with mock.patch.dict(os.environ, env), redirect_stdout(out), \
+                mock.patch("sys.stderr", io.StringIO()):
+            control_bytes.command_range([])
+        return out.getvalue().split()
+
+    def pull_request_merge(self, into: str) -> str:
+        """Merge topic into `into` the way GitHub builds refs/pull/N/merge."""
+        self.git("switch", "-q", "--detach", into)
+        self.git("merge", "-q", "--no-ff", "-m", "pr merge", "topic")
+        return self.git("rev-parse", "HEAD")
+
+    def test_a_pull_request_still_fails_after_a_clean_commit_is_pushed_on_top(self):
+        self.git("switch", "-q", "-c", "topic")
+        self.write("Docs/a.md", b"\x08rief\n")
+        first = self.commit("corrupt")
+        self.write("Docs/b.md", "clean\n")
+        self.commit("unrelated")
+        self.git("switch", "-q", "main")
+        self.write("Src/other.py", "y = 2\n")
+        self.commit("main moves on")
+        self.publish_main()
+        merge = self.pull_request_merge("main")
+        # the synchronize event's `before` is the previous head, which the workflow drops
+        status, out = self.run_check(self.range_for(merge, "refs/pull/7/merge"))
+        self.assertEqual(status, 1, out)
+        self.assertIn("Docs/a.md:1: error: raw control byte 0x08", out)
+        # what passing that `before` would have done: the earlier bad commit goes unchecked
+        status, out = self.run_check(self.range_for(merge, "refs/pull/7/merge", before=first))
+        self.assertEqual(status, 0, out)
+
+    def test_a_pull_request_is_not_blamed_for_its_base_branch(self):
+        self.git("switch", "-q", "-c", "develop")
+        self.write("Docs/old.md", b"\x08rief\n")
+        self.commit("develop's own history")
+        self.git("update-ref", "refs/remotes/origin/develop", "develop")
+        self.git("switch", "-q", "-c", "topic")
+        self.write("Docs/b.md", "clean\n")
+        self.commit("clean")
+        merge = self.pull_request_merge("develop")
+        status, out = self.run_check(self.range_for(merge, "refs/pull/8/merge",
+                                                    base_ref="develop"))
+        self.assertEqual(status, 0, out)
 
     def test_a_clean_push_passes(self):
         self.write("Src/a.cs", "/// <summary>\\brief</summary>\r\n\tclass A { }\n")

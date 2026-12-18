@@ -27,7 +27,8 @@ strips one level of them (a shell heredoc, `python -c`): `\brief` becomes 0x08 f
 `rief`, and `\0` becomes a NUL. Files starting with the UTF-16LE byte-order mark (`FF FE`)
 are skipped. To fix a reported line, put the escape back; a commit on top clears the failure.
 
-Run the check before submitting changes, from the repository root:
+Run the check before submitting changes, from the repository root. In a clone of a fork,
+use the remote that points at this repository (often `upstream`) in place of `origin`:
 
 ```
 python .github/scripts/control_bytes.py check origin/main..HEAD
