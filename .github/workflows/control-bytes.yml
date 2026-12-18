@@ -1,0 +1,59 @@
+# Control bytes: on every push to any branch, and on every pull request, fail when a commit
+# writes a source file (*.c *.cpp *.h *.hpp *.cs *.py *.md) holding a raw control byte -
+# anything below 0x20 but TAB, LF and CR. Such a byte is an escape (\brief, \0) that a bash
+# heredoc or python -c stripped of its backslash. UTF-16LE files (BOM FF FE) are skipped;
+# other file types are not checked. A push is checked after it lands, so a failure emails the
+# pusher, who puts the escape back in a commit on top.
+# Checker: .github/scripts/control_bytes.py. Run locally, from the repository root:
+#   python .github/scripts/control_bytes.py check origin/main..HEAD   (your commits)
+#   python .github/scripts/control_bytes.py check --tree HEAD         (every source file)
+#   python -m unittest discover -s .github/scripts/tests
+# The same file is kept unchanged in several repositories: change every copy together.
+
+name: Control bytes
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# No concurrency group: each run checks only its own push, so a run GitHub cancelled as
+# superseded would leave that push unchecked. Runs are read-only and independent.
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: ${{ !github.event.deleted }}
+    steps:
+      - name: Check out (full history, no LFS, no submodules)
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          fetch-depth: 0
+          lfs: false
+          submodules: false
+          persist-credentials: false
+
+      # The range first, and each later step on its own `if`: a failing self-test must not
+      # skip the check of the push itself.
+      - name: Commits in this push
+        id: range
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          revisions=$(python3 .github/scripts/control_bytes.py range)
+          echo "revisions=$revisions" >> "$GITHUB_OUTPUT"
+
+      - name: Checker self-tests (.github/scripts/tests)
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s .github/scripts/tests
+
+      - name: Raw control bytes in source files
+        if: ${{ !cancelled() && steps.range.outcome == 'success' }}
+        env:
+          REVISIONS: ${{ steps.range.outputs.revisions }}
+        run: python3 .github/scripts/control_bytes.py check $REVISIONS
