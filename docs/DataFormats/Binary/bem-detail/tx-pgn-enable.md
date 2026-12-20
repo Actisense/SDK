@@ -4,9 +4,9 @@ Enables or disables transmission of specific Parameter Group Numbers (PGNs) on N
 
 This command supports both Get (read the current settings) and Set (change them) for one PGN at a time. For managing multiple PGNs efficiently, see [Tx PGN Enable List](tx-pgn-enable-list-f2.md).
 
-> **A Tx PGN Enable is always for exactly one PGN.** Unlike [Rx PGN Enable](rx-pgn-enable.md), there is no mask and no way to enable a block of PGNs in one command. Every transmitted PGN needs its own transmit control object to hold its fast-packet sequence ID, transmit rate and transmit priority, so each must be enabled individually — including proprietary PGNs.
+> **A Tx PGN Enable names one PGN.** Unlike [Rx PGN Enable](rx-pgn-enable.md), there is no mask and no way to enable every PGN of a proprietary range in one command. Every transmitted PGN needs its own transmit control object to hold its fast-packet sequence ID, transmit rate and transmit priority, so each must be enabled individually, proprietary PGNs included.
 >
-> This applies to the manufacturer proprietary ranges. Enabling `0x0FF00` (65280) enables only PGN 65280, **not** the 65280-65535 block; to transmit PGN 65535 you must enable 65535. The base PGN of a proprietary range must never be used as a stand-in for the range on transmit.
+> The base PGN of a manufacturer proprietary range, **65280** (`0x0FF00`) or **130816** (`0x1FF00`), is different: it is the on/off switch for its range, not a PGN to transmit. See [Proprietary range base PGNs](#proprietary-range-base-pgns).
 
 ## Command Ids
 
@@ -77,7 +77,28 @@ These are the standard BST-BEM unsigned parameter values described in [Message p
 
 Because their enable is always on, the transmit enable list never blocks these PGNs. Earlier firmware answered `ES_NoError` to Enable `0x00` on one of them and left it enabled, so a host could believe it had stopped one that was still passing to the bus.
 
-**Range PGNs** — the manufacturer proprietary ranges (65280-65535 and 130816-131071) and the J1939 Catch All range (61440 and the PGNs it covers) cannot be given a rate of 0. Each PGN of a range is still enabled and disabled on its own, but the PGNs of a range share one transmission switch, which is what a rate of 0 works through, so a rate of 0 on one of them would be acknowledged without stopping it. A Set with Tx Rate 0 on any of these PGNs is refused with `ES9_N2000_PGN_DENIED`; to stop one, send Enable `0x00` for it. A non-zero rate and *use defaults* are accepted as before. Earlier firmware stored a 0 on one PGN of a proprietary range and acknowledged it, and a unit that took one keeps it after an upgrade: a Get still reports that 0, sending it again is refused, and *use defaults* clears it back to the range's own rate.
+**Range PGNs** — the manufacturer proprietary ranges (65280-65535 and 130816-131071) and the J1939 Catch All range (61440 and the PGNs it covers) cannot be given a rate of 0. Each PGN of a range is still enabled and disabled on its own, but the PGNs of a range share one transmission switch, which is what a rate of 0 works through, so a rate of 0 on one of them would be acknowledged without stopping it. A Set with Tx Rate 0 on any of these PGNs is refused with `ES9_N2000_PGN_DENIED`; to stop one, send Enable `0x00` for it (but Enable `0x00` on a proprietary range's base PGN stops the whole range, see below). A non-zero rate and *use defaults* are accepted as before. Earlier firmware stored a 0 on one PGN of a proprietary range and acknowledged it, and a unit that took one keeps it after an upgrade: a Get still reports that 0, sending it again is refused, and *use defaults* clears it back to the range's own rate.
+
+### Proprietary range base PGNs
+
+In firmware later than v3.206, a Set naming **65280** (the single-frame range, 65280-65535) or **130816** (the fast-packet range, 130816-131071) switches that whole range, on every data virtual device:
+
+| Enable | The range before the command | Result |
+| -- | -- | -- |
+| `0x01` | Has PGNs enabled | The same PGNs stay enabled and no others are added; every data virtual device transmits them |
+| `0x01` | Has no PGN enabled | The product's default PGNs for the range are enabled. Most products have none: nothing is enabled, the command still answers `ES_NoError`, and the response reports Enable `0x00` |
+| `0x00` | Any | Every PGN of the range is disabled |
+
+- To transmit particular PGNs of a range, enable each one by its own number (for example 65290). The base does not need to be sent.
+- The base is never itself enabled (sub-PGN `0x00`), so PGNs 65280 and 130816 can no longer be selected for transmission.
+- A Get of the base reports whether the device's transmit switch for the range is on.
+- A Tx Rate or Tx Priority sent with the base is the range's own value, used by every PGN of the range that has none of its own, and the response reports the range's values.
+
+**Earlier firmware** treated the base differently, depending on its version:
+
+- **v3.117 to v3.206**: a Set on the base enabled or disabled only the base PGN. Enabling it on a range with nothing else enabled let only that PGN through; disabling it left every other PGN of the range as it was.
+- **v3.074 to v3.116**: the transmit filter did not yet act on individual PGNs of a range, so enabling the base let the whole range through. Disabling it stopped the range only if no other PGN of the range was enabled.
+- **Before v3.074**: the base switched the whole range on and off.
 
 ### How a Set is applied
 

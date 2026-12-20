@@ -81,7 +81,7 @@ compact 8-bit enumerated form (0-3, in the order above) in
 
 Because a single Rx enable can cover a block of PGNs, enabling a definition that represents
 a block enables reception of every PGN in it. Transmission works differently: a Tx PGN
-Enable is only ever for a single PGN - see [Tx PGN Enable](tx-pgn-enable.md).
+Enable never enables every PGN of a proprietary range - see [Tx PGN Enable](tx-pgn-enable.md).
 
 > **The mask is a reporting field, and a Set cannot change it.** It tells a host how wide
 > the device's match for that entry is; the width a frame is actually matched at comes from
@@ -155,6 +155,17 @@ Enable reception of the whole 256-PGN proprietary single-frame block (65280-6553
 | 3-6 | PGN ID | 00 FF 00 00 | PGN 65280 (0x00FF00) (LE) |
 | 7 | Enable Flag | 01H | Enable reception |
 | 8-11 | PGN Mask | 00 00 FF 03 | Match PDU Format, 0x03FF0000 (LE) - a 256-PGN block |
+
+PGN 65280, like PGN 130816 (`0x1FF00`) for the fast-packet block, is the receive switch for its whole range, with or without the mask field. In firmware later than v3.206:
+
+- **Enable `0x01`** switches reception of the whole range on. If none of the range's PGNs was selected, the product's default PGNs for the range are selected too (most products have none, and the whole range is received either way).
+- **Enable `0x00`** clears every PGN selected in the range and switches reception of the whole range off.
+- The base itself (sub-PGN `0x00`) is never selected.
+- A Get of the base reports whether reception of the range is on, which it can be with none of its PGNs selected.
+
+Receive and transmit are switched separately: this command does not change what is transmitted.
+
+**Earlier firmware** also received the whole range when the base was enabled. Disabling it differed by version: before v3.074 it switched the whole range off; from v3.074 to v3.206 it cleared only the base, so reception carried on while another PGN of the range was still enabled.
 
 ### Example - Disable Rx PGN
 

@@ -174,6 +174,10 @@ The third entry is a **range** definition. Its PGN Index resolves to the range's
 65280, and its Rx Mask of 0x01 is what tells you the entry covers 65280-65535 rather than
 65280 alone. A host that ignores the mask will under-read a list like this one.
 
+The base PGN of a proprietary range (65280 or 130816) is also the range's switch: in firmware
+later than v3.206, enabling or disabling it with [Rx PGN Enable](rx-pgn-enable.md) switches
+reception of the whole range.
+
 ### Example - Rx PGN Enable List F2 Response (Large List, First Message)
 
 First message of a multi-message response for a larger list (50 PGNs):

@@ -101,17 +101,33 @@ restore this PGN's library-defined default mask, and `0xFFFFFFFF` to leave the
 current mask unchanged. Any other value is rejected. Sets take effect on the
 next `activatePgnEnableLists()` call.
 
+`0x0FF00` (65280) and `0x1FF00` (130816) are the switches for the two
+manufacturer proprietary ranges: in firmware later than v3.206, `enable` on
+either switches reception of the whole range on or off.
+
 ---
 
 ## Per-PGN: Tx PGN Enable (`0x47`)
 
 The transmit counterpart, but **not** a mirror of the Rx variant: there is no
-mask form, because a Tx PGN Enable is always for exactly one PGN. Every
-transmitted PGN needs its own control object for its fast-packet sequence ID,
-transmit rate and transmit priority, so a block of PGNs cannot be enabled in one
-call — each must be enabled individually, proprietary PGNs included. Enabling
-`0x0FF00` (65280) enables only 65280, not the 65280-65535 block. The "with rate"
-form sets a transmission interval (milliseconds) for periodic PGNs.
+mask form. Every transmitted PGN needs its own control object for its
+fast-packet sequence ID, transmit rate and transmit priority, so every PGN of a
+proprietary range cannot be enabled in one call: each must be enabled individually,
+proprietary PGNs included. The "with rate" form sets a transmission interval
+(milliseconds) for periodic PGNs.
+
+The base PGN of a proprietary range, `0x0FF00` (65280) or `0x1FF00` (130816),
+is the exception. In firmware later than v3.206 it switches its whole range:
+
+- `enable` = 0 disables every PGN of the range.
+- `enable` = 1 keeps the PGNs already enabled in the range. If there are none,
+  it enables the product's default PGNs for the range; most products have none,
+  and a get of the base then still reports it disabled.
+- The base itself is never enabled.
+
+What earlier firmware did with a base differs by version; the wire-protocol
+page below says how.
+
 Wire-protocol detail:
 [tx-pgn-enable.md](../../../../docs/DataFormats/Binary/bem-detail/tx-pgn-enable.md).
 

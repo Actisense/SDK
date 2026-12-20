@@ -199,6 +199,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **65280 and 130816 switch a whole proprietary range.**
+  `docs/DataFormats/Binary/bem-detail/` (Rx and Tx PGN Enable and the two
+  enable list F2 pages) and `docs/bem-commands/pgn-enable-lists.md` now state
+  that in firmware later than v3.206 an Rx or Tx PGN Enable naming a
+  proprietary range's base PGN switches the whole range in that direction,
+  and that the base itself is never enabled. What earlier firmware did
+  differs by version, and the two PGN Enable pages say how.
 - **Corrected the Hardware Protocol value table on the Port Baudrate page.**
   `docs/DataFormats/Binary/bem-detail/port-baudrate.md` listed `0` as BST, `1`
   as NMEA 0183, `2` as NMEA 2000 and `3-6` as reserved. Devices emit a banded
