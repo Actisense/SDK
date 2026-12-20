@@ -183,15 +183,15 @@ Response showing the proprietary PGN bitmask message:
 | 15-18 | Structure Variant | 03 11 00 00 | SV_DIG_PropTxEnableList0 = 0x00001103 (LE) |
 | 19 | DP0 Array Size | 20H | 32 bytes for DP0 LUT |
 | **20-51** | **DP0 Enable LUT** | ... | **32 bytes: Data Page 0 bitmask** |
-| 20 | DP0 LUT[0] | 05H | Bits 0,2 set (PGNs 0xFF00, 0xFF02 enabled) |
+| 20 | DP0 LUT[0] | 06H | Bits 1,2 set (PGNs 0xFF01, 0xFF02 enabled) |
 | 21-51 | DP0 LUT[1-31] | 00 ... | Remaining bytes (other PGNs disabled) |
 | 52 | DP1 Array Size | 20H | 32 bytes for DP1 LUT |
 | **53-84** | **DP1 Enable LUT** | ... | **32 bytes: Data Page 1 bitmask** |
 | 53-84 | DP1 LUT[0-31] | 00 ... | All zeros (no DP1 proprietary PGNs enabled) |
 
 **Proprietary PGN Bitmask Decoding**:
-- DP0 LUT[0] = 0x05 = binary 00000101
-  - Bit 0 set → PGN 0xFF00 (65280) enabled
+- DP0 LUT[0] = 0x06 = binary 00000110
+  - Bit 1 set → PGN 0xFF01 (65281) enabled
   - Bit 2 set → PGN 0xFF02 (65282) enabled
 - To check if PGN 0xFFxx (DP0) is enabled:
   - Byte index: xx / 8
@@ -259,6 +259,7 @@ For a device with 60 standard PGNs and some proprietary PGNs, the response seque
     - DP1: `0x1FF00`-`0x1FFFF` (130816-131071) — fast-packet proprietary
   - Each LUT byte covers 8 consecutive PGNs
   - Set bit = PGN enabled, clear bit = PGN disabled
+  - Bit 0 of byte 0 in each LUT stands for the range's base PGN (65280, 130816). In firmware later than v3.206 it is never set, because the base is the [range's switch](tx-pgn-enable.md#proprietary-range-base-pgns). Earlier firmware could report it set; upgraded firmware removes it from a saved list when it loads it
   - PDU1 proprietary PGNs (`0xEF00`, `0x1EF00`) are destination-addressed and are managed elsewhere — they are not exposed through these bitmaps.
 
 - **Transfer ID Handling**:
