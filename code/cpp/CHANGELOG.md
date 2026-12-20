@@ -206,6 +206,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   proprietary range's base PGN switches the whole range in that direction,
   and that the base itself is never enabled. What earlier firmware did
   differs by version, and the two PGN Enable pages say how.
+- **Rx PGN Enable mask: `docs/bem-commands/pgn-enable-lists.md` no longer says
+  the mask widens the match.** It said the mask form of `setRxPgnEnableWithMask()`
+  widens the match from one PGN to a block, which contradicted the wire-protocol
+  page and the function's own comment. The mask reports how wide a PGN's match
+  is and a set cannot change it: only the declared width, `0xFFFFFFFE` or
+  `0xFFFFFFFF` is accepted, and any other value is refused with the enable left
+  unapplied. The `setRxPgnEnable()` and `setTxPgnEnable()` comments in
+  `session.hpp` and `remote_device.hpp` now also note that a proprietary
+  range's base PGN switches the whole range in firmware later than v3.206, and
+  the `Session::setTxPgnEnable()` comment no longer says the set waits for
+  `activatePgnEnableLists()`: a Tx PGN Enable is saved and applied at once.
 - **Corrected the Hardware Protocol value table on the Port Baudrate page.**
   `docs/DataFormats/Binary/bem-detail/port-baudrate.md` listed `0` as BST, `1`
   as NMEA 0183, `2` as NMEA 2000 and `3-6` as reserved. Devices emit a banded

@@ -66,8 +66,9 @@ a single sub-list if you need to drive the walk yourself.
 
 ## Per-PGN: Rx PGN Enable (`0x46`)
 
-Reads or sets the enable flag for a single Rx PGN. The mask form widens the match
-from one PGN to a block of 256, 4096 or 65536. Wire-protocol detail:
+Reads or sets the enable flag for a single Rx PGN. The mask form also names the
+entry's PGN Mask, which reports how wide the match is; a set cannot change it.
+Wire-protocol detail:
 [rx-pgn-enable.md](../../../../docs/DataFormats/Binary/bem-detail/rx-pgn-enable.md).
 
 ```cpp
@@ -86,8 +87,9 @@ void setRxPgnEnableWithMask(uint32_t pgn, uint8_t enable, uint32_t mask,
 `2` = respond mode (matching the `RxPgnEnableFlag` enum delivered in the
 get response, `public/bem_responses/rx_pgn_enable.hpp`).
 
-`mask` takes one of four values, which select how wide the PGN match is —
-Source Address is always "do not care":
+The PGN Mask reports how wide the entry's match is, which comes from the PGN's
+own definition. A get returns one of four widths (Source Address is always
+"do not care"):
 
 | Mask | Fields matched | PGNs covered |
 | ------ | -------------- | ------------ |
@@ -96,10 +98,14 @@ Source Address is always "do not care":
 | `0x03F00000` | R, DP, top 4 bits of PDU Format | 4096 |
 | `0x03000000` | R, DP | 65536 |
 
-Plus the two standard unsigned 32-bit BEM parameter values: `0xFFFFFFFE` to
-restore this PGN's library-defined default mask, and `0xFFFFFFFF` to leave the
-current mask unchanged. Any other value is rejected. Sets take effect on the
-next `activatePgnEnableLists()` call.
+In current firmware a set cannot change the width (older firmware differed; the
+wire-protocol page says how). `mask` accepts exactly three values: the width
+the PGN's definition declares (the value a get returns), `0xFFFFFFFE` (use
+defaults, which names that same width) or `0xFFFFFFFF` (leave the mask
+unchanged). Any other value is refused with `ES9_N2000_INVALID_PGN_MASK`, and
+the `enable` in the same call is not applied either. To change only the enable,
+use `setRxPgnEnable()`. Sets take effect on the next `activatePgnEnableLists()`
+call.
 
 `0x0FF00` (65280) and `0x1FF00` (130816) are the switches for the two
 manufacturer proprietary ranges: in firmware later than v3.206, `enable` on

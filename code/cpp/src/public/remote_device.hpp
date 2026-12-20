@@ -213,6 +213,8 @@ namespace Actisense
 			 \brief      Set the Rx-enable state for a single PGN.
 			 \param[in]  pgn     PGN to configure
 			 \param[in]  enable  0 = disabled, 1 = enabled, 2 = respond mode
+			 \details    In firmware later than v3.206, a proprietary range's base PGN (65280 or
+						 130816) switches reception of the whole range on or off.
 			 *******************************************************************************/
 			void setRxPgnEnable(uint32_t pgn, uint8_t enable, std::chrono::milliseconds timeout,
 								BemResultCallback callback);
@@ -237,6 +239,9 @@ namespace Actisense
 
 			/**************************************************************************/ /**
 			 \brief      Set the Tx-enable state for a single PGN.
+			 \details    In firmware later than v3.206, a proprietary range's base PGN (65280 or
+						 130816) switches the whole range: its own bit is never set, and a get of
+						 it reports the range's switch.
 			 *******************************************************************************/
 			void setTxPgnEnable(uint32_t pgn, uint8_t enable, std::chrono::milliseconds timeout,
 								BemResultCallback callback);

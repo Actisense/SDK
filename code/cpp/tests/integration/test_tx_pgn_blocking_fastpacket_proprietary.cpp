@@ -172,11 +172,15 @@ static_assert(kProprietaryByte1 ==
 
 /* Hard-coded iteration set: 16 fast-packet proprietary PGNs chosen to cover
    every DP1 bitmap byte boundary (bytes 0/1/2/4/8/16/20/24/28/30/31), the
-   sub-PGN 0x06 (the originally-reported NGXSW-3329 trigger PGN 0x1FF06), and
-   the range endpoints. Same byte-boundary shape as GIT-97's DP0 sample, just
-   shifted into the DP1 (fast-packet proprietary) range. */
+   sub-PGN 0x06 (the originally-reported trigger PGN 0x1FF06), and the range
+   endpoints. Same byte-boundary shape as the single-frame DP0 sample, just
+   shifted into the DP1 (fast-packet proprietary) range. The base PGN 0x1FF00
+   is not in the sample: in firmware later than v3.206 it is the switch for the
+   whole range and its own bit is never set, so the lowest sub-PGN that can be
+   enabled, 0x1FF01, is the low endpoint. The sweep checks instead that the
+   base's bit stays clear while a sub-PGN of the range is enabled. */
 static constexpr std::array<uint32_t, 16> kProprietaryFpPgns = {
-	0x1FF00u, /* byte 0, bit 0 — base proprietary fast-packet PGN */
+	0x1FF01u, /* byte 0, bit 1 — lowest enableable sub-PGN (0x1FF00 is the range switch) */
 	0x1FF06u, /* byte 0, bit 6 — NGXSW-3329 originally-reported PGN */
 	0x1FF07u, /* byte 0, bit 7 — same-byte boundary */
 	0x1FF08u, /* byte 1, bit 0 — next-byte boundary */
@@ -692,6 +696,14 @@ TEST_F(TxPgnBlockingFastPacketProprietaryTest, SweepProprietaryFastPacketPgns)
 			<< "DP1 bit did not toggle to set after setTxPgnEnable(0x" << std::hex
 			<< pgn << std::dec << ", 1)";
 
+		/* The range's base (sub-PGN 0x00) is the range's switch in firmware
+		   later than v3.206: its own bit is never set, even with a sub-PGN of
+		   the range enabled. */
+		const bool baseClear = dp1BitMatches(0x00u, /*expected=*/false);
+		EXPECT_TRUE(baseClear)
+			<< "DP1 bit for the range base was set with PGN 0x" << std::hex << pgn
+			<< std::dec << " enabled";
+
 		const ErrorCode sendEnEc = sendPgnSync(pgn, payload);
 		ASSERT_EQ(sendEnEc, ErrorCode::Ok)
 			<< "sendPgn (enable phase) failed for PGN 0x" << std::hex << pgn << std::dec;
@@ -725,7 +737,7 @@ TEST_F(TxPgnBlockingFastPacketProprietaryTest, SweepProprietaryFastPacketPgns)
 			<< " with the test pattern payload while Tx-disabled"
 			<< " - filtering layer failed";
 
-		if (gotEnabled && !leaked && bitSet && bitClear) {
+		if (gotEnabled && !leaked && bitSet && baseClear && bitClear) {
 			++passed;
 		}
 	}
