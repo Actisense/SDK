@@ -45,7 +45,8 @@ jobs:
   # Linux Build (GCC & Clang)
   # ===========================================================================
   linux:
-    runs-on: ubuntu-latest
+    # Pinned: apt.llvm.org has no LLVM 17 packages for Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         compiler: [gcc, clang]
@@ -94,7 +95,7 @@ jobs:
   # Linux Sanitizer Build (ASan + UBSan)
   # ===========================================================================
   linux-sanitizers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
     - uses: actions/checkout@v4
@@ -178,7 +179,7 @@ jobs:
   # Code Quality Checks
   # ===========================================================================
   code-quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
     - uses: actions/checkout@v4
