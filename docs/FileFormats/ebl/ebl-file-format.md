@@ -42,7 +42,7 @@ Maximum on-disk metatag payload size (after ESC stuffing) is **1800 bytes**. Fut
 | 0x02 | `Description` | Variable-length text | Optional free-text file description (UTF-8). |
 | 0x03 | `TimeUTC` | `uint64` (8 bytes) | UTC timestamp in Windows FILETIME format: the number of 100-nanosecond intervals since 1 January 1601 UTC. |
 | 0x04 | `ElementType` | `uint8` (1 byte) | Optional post-processing hint emitted by some pre-indexed writers to classify the immediately following data element. Not emitted by the public SDK writer. Readers that do not need indexing acceleration may safely skip this tag. |
-| 0x05 | `DirectionMarker` | `uint8` (1 byte) | Direction of the data that follows: `0x00` = Rx (device → host), `0x01` = Tx (host → device). Applies to every element until the next `DirectionMarker`. Used by merged Rx+Tx capture files and wire-trace logs. Readers that do not understand the tag may skip it; in single-stream legacy logs the direction is implicitly Rx. |
+| 0x05 | `DirectionMarker` | `uint8` (1 byte) | Direction of the data that follows: `0x00` = Rx (device → host), `0x01` = Tx (host → device), `0xFF` = not known. Applies to every element until the next `DirectionMarker`. Used by merged Rx+Tx capture files and wire-trace logs. Readers that do not understand the tag may skip it; in single-stream legacy logs the direction is implicitly Rx. |
 | 0x07 | `BSTRawFrame` | Variable | A raw BST message captured directly from a device — **not** from a serial/TCP stream. The payload is BST bytes that have **not** been DLE-stuffed; only EBL ESC de-stuffing is needed when reading. Used to save logging overhead on W2K/WGX-class devices and in newer wire-trace captures of reassembled frames. |
 
 **Note:** Tag ID `0x06` is reserved/spare and unused. Tag ID `0x00` (`Invalid`) must never appear on the wire.
@@ -83,10 +83,12 @@ Offset  Contents              Size     Description
  00     ESC                   (U8)     0x1B
  01     SOH                   (U8)     0x01
  02     EBLT_DirectionMarker  (U8)     0x05
- 03     Direction             (U8)     0x00 = Rx, 0x01 = Tx
+ 03     Direction             (U8)     0x00 = Rx, 0x01 = Tx, 0xFF = not known
  04     ESC                   (U8)     0x1B
  05     LF                    (U8)     0x0A
 ```
+
+`0xFF` ends the effect of the marker before it: the direction of the data that follows is not known, as if the file had no marker so far. EBL Reader writes it when it exports a log in which only some messages have a direction.
 
 ### BSTRawFrame Metatag Layout
 

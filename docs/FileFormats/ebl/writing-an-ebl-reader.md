@@ -17,7 +17,7 @@ event = {
 }
 ```
 
-The timestamp comes from the most recent `TimeUTC` metatag. The direction comes from the most recent `DirectionMarker` (or `Unknown` if none has been seen). The payload comes either from a `BSTRawFrame` metatag or from the raw-data byte stream between metatags.
+The timestamp comes from the most recent `TimeUTC` metatag. The direction comes from the most recent `DirectionMarker` (or `Unknown` if none has been seen, or if its value is `0xFF`). The payload comes either from a `BSTRawFrame` metatag or from the raw-data byte stream between metatags.
 
 ## High-level parsing loop
 
@@ -81,7 +81,7 @@ The tag ID byte (read immediately after `ESC SOH`) is itself ESC-stuffed, althou
 | `0x02` Description | Decode payload as UTF-8 and attach to the file metadata. |
 | `0x03` TimeUTC | Decode LE u64 → FILETIME ticks. Update `current_time`. Do not emit an event. |
 | `0x04` ElementType | Skip. Optional pre-indexing hint not needed for correct parsing. |
-| `0x05` DirectionMarker | Read 1 byte: `0x00` → Rx, `0x01` → Tx, anything else → keep `Unknown` and log a warning. Update `current_direction`. |
+| `0x05` DirectionMarker | Read 1 byte: `0x00` → Rx, `0x01` → Tx, `0xFF` → `Unknown`, anything else → `Unknown` and log a warning. Update `current_direction`. |
 | `0x07` BSTRawFrame | Emit a payload event whose bytes are the (un-DLE-stuffed) BST message inside the tag. The reader then optionally applies BST decoding directly — there is no BDTP layer to strip. |
 | Any other ID | Unknown tag. Skip the record entirely and continue. |
 
@@ -130,7 +130,7 @@ EBL files captured from live serial links can be truncated, corrupted by hardwar
 | `ESC <unexpected>` in stream mode | Same as above: treat the `ESC` as a desync marker, skip both bytes, resume scanning. |
 | Metatag payload exceeds `EBL_TAG_CAPACITY` (1800 bytes) | Soft cap: surface a warning. Some writers may legitimately exceed this in future versions, so do not fail the file outright; allow the read to continue. |
 | Unknown tag ID | Skip the record and continue. |
-| Invalid `DirectionMarker` payload (not `0x00` or `0x01`) | Leave `current_direction` unchanged, log a warning. |
+| Invalid `DirectionMarker` payload (not `0x00`, `0x01` or `0xFF`) | Set `current_direction` to `Unknown`, log a warning. |
 | BDTP checksum failure inside stream-mode raw data | The EBL layer is intact; the underlying BST decoder should report the BDTP error against the affected frame only. Continue reading the rest of the file. |
 | Embedded `BSTRawFrame` tag too short to contain a valid BST header (< 2 bytes) | Skip the record, log a warning. |
 
