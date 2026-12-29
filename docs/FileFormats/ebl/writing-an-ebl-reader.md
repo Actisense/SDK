@@ -163,7 +163,7 @@ Offset  Bytes                              Meaning
 34      1B 0A                              ESC LF          (end of metatag #3)
 
 36      10 02 93 0C 02 00 EE 01 FF EE      Raw data, ESC-stuffed.  This is a BDTP
-46      00 00 00 00 01 42 BC 10 03         frame (DLE STX ... DLE ETX) carrying a
+46      00 00 00 00 01 42 40 10 03         frame (DLE STX ... DLE ETX) carrying a
                                            BST-93 NMEA 2000 message.  No byte here
                                            equals 0x1B, so the on-disk bytes are
                                            identical to the wire bytes.
@@ -198,7 +198,7 @@ Offset  Bytes                              Meaning
 31      40 DA 01 1B 0A
 
 36      1B 01 05 01 1B 0A                  DirectionMarker = Tx (0x01)
-42      10 02 94 02 03 04 F9 10 03         Raw Tx bytes (BDTP-framed BST-94)
+42      10 02 94 02 03 04 63 10 03         Raw Tx bytes (BDTP-framed BST-94)
 
 51      1B 01 03 00 30 E5 60 CE            TimeUTC #3
 59      40 DA 01 1B 0A
