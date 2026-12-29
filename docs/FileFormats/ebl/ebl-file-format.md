@@ -98,12 +98,12 @@ Offset  Contents              Size       Description
  00     ESC                   (U8)       0x1B
  01     SOH                   (U8)       0x01
  02     EBLT_BSTRawFrame      (U8)       0x07
- 03-NN  BST message bytes     (Variable) Un-DLE-stuffed BST message (header + payload + checksum)
+ 03-NN  BST message bytes     (Variable) Un-DLE-stuffed BST message (header + payload, no checksum)
  NN+1   ESC                   (U8)       0x1B
  NN+2   LF                    (U8)       0x0A
 ```
 
-The contained BST message is the same byte sequence that would appear on the serial wire between `DLE STX` and `DLE ETX`, but **without** the DLE/STX/ETX framing and **without** DLE doubling. ESC stuffing still applies to the BST payload bytes within the EBL metatag.
+The contained BST message is the same byte sequence that would appear on the serial wire between `DLE STX` and `DLE ETX`, but **without** the checksum byte that ends it there, **without** the DLE/STX/ETX framing and **without** DLE doubling. ESC stuffing still applies to the BST message bytes within the EBL metatag.
 
 ### Timestamp Placement
 
