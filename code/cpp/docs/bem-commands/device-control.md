@@ -46,8 +46,10 @@ remote->reInitMainApp(std::chrono::seconds(3),
 
 ## Commit To EEPROM (`0x01`)
 
-Persists session settings (operating mode, baud, PGN lists, CAN config, ...)
-to EEPROM so they survive a power cycle. Wire-protocol detail:
+Persists session settings (operating mode, baud, CAN config, ...)
+to EEPROM so they survive a power cycle. PGN enable lists need it only on an
+NGT-1 or NGW-1: see [pgn-enable-lists.md](pgn-enable-lists.md#when-a-change-takes-effect).
+Wire-protocol detail:
 [commit-to-eeprom.md](../../../../docs/DataFormats/Binary/bem-detail/commit-to-eeprom.md).
 
 ```cpp
