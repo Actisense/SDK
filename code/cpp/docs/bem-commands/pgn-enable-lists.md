@@ -1,11 +1,10 @@
 # PGN List & Enable Commands
 
 Commands that report the firmware-supported PGN set, read and configure
-per-direction enable state, and manage the Rx/Tx enable lists. All mutating
-commands operate on the **session** copy of the lists in RAM: entries take
-effect when `activatePgnEnableLists()` is called, and survive a power cycle
-only after a
-[Commit-To-EEPROM / Commit-To-FLASH](device-control.md) command.
+per-direction enable state, and manage the Rx/Tx enable lists. On current
+devices a change applies at once and the device saves it: no activate or
+commit command is needed. Older firmware differs, as
+[When a change takes effect](#when-a-change-takes-effect) describes.
 
 The core verbs exist on both **`Session`** (the locally-attached gateway's
 own forwarding filters) and **`RemoteDevice`** (a device reached over the
@@ -22,6 +21,30 @@ NMEA 2000 bus). A few extras are `RemoteDevice`-only:
 | Params PGN Enable Lists | `0x4D` | `getParamsPgnEnableLists()` | `RemoteDevice` |
 | Rx PGN Enable List F2 | `0x4E` | `getRxPgnEnableListF2()` (full-list read) | `RemoteDevice` |
 | Tx PGN Enable List F2 | `0x4F` | `getTxPgnEnableListF2()` (full-list read) | `RemoteDevice` |
+
+---
+
+## When a change takes effect
+
+A change made with `0x46`, `0x47`, `0x4A` (Delete) or `0x4C` (Default) edits
+the enable list of the device's current operating mode. What happens next
+depends on the firmware:
+
+| Firmware | The change applies | The change is saved |
+| -------- | ------------------ | ------------------- |
+| 3.150 and later | At once | At once, by the device |
+| 3.x before 3.150 | At once | `0x46` and `0x47`: at once. Delete and Default: not on their own, so a restart brings the previous list back unless a later `0x46` or `0x47` set saved the list |
+| NGT-1 and NGW-1 (2.x) | `0x46`, `0x47` and Delete: on Activate. Default: at once | `0x46`, `0x47` and Delete: on Commit-To-EEPROM. The device also applies and saves them by itself about ten seconds after the last change. Default: at once |
+
+On 3.x firmware `activatePgnEnableLists()` and `commitToEeprom()` succeed and
+do nothing, so code that calls them for a 2.x device can run unchanged.
+
+Two cases are not saved on 3.x firmware:
+
+- An EMU-1 saves no enable-list change. An Rx set lasts until the next
+  restart, and a Tx set, Delete and Default are refused.
+- An Rx Delete on a device in Rx-All mode lasts until the next restart: that
+  mode receives every PGN again each time it starts.
 
 ---
 
@@ -104,8 +127,9 @@ the PGN's definition declares (the value a get returns), `0xFFFFFFFE` (use
 defaults, which names that same width) or `0xFFFFFFFF` (leave the mask
 unchanged). Any other value is refused with `ES9_N2000_INVALID_PGN_MASK`, and
 the `enable` in the same call is not applied either. To change only the enable,
-use `setRxPgnEnable()`. Sets take effect on the next `activatePgnEnableLists()`
-call.
+use `setRxPgnEnable()`.
+[When a change takes effect](#when-a-change-takes-effect) says when a set
+applies and is saved.
 
 `0x0FF00` (65280) and `0x1FF00` (130816) are the switches for the two
 manufacturer proprietary ranges: in firmware later than v3.206, `enable` on
@@ -186,8 +210,7 @@ entry rows (keyed by the device-local `pgnIndex` from the Supported PGN
 List) and, on firmware that emits it, the decoded proprietary bitmap pages
 with an expanded list of enabled PGNs.
 
-To *change* enable state, use the per-PGN `0x46`/`0x47` verbs above followed
-by `activatePgnEnableLists()`.
+To *change* enable state, use the per-PGN `0x46`/`0x47` verbs above.
 
 ---
 
@@ -197,8 +220,8 @@ These mutate the list state without touching individual PGN entries.
 
 ### Delete PGN Enable Lists (`0x4A`)
 
-Wipe the session-copy lists (`RemoteDevice` only). The `selector` byte
-chooses which list(s):
+Clear the lists, leaving only the PGNs the device must keep (`RemoteDevice`
+only). The `selector` byte chooses which list(s):
 
 | Selector | Effect |
 | -------- | ------ |
@@ -216,9 +239,9 @@ Wire-protocol detail:
 
 ### Activate PGN Enable Lists (`0x4B`)
 
-Marks the session-copy lists as live (the device starts honouring them).
-Until this is called, entries staged by the `set*` verbs are inactive and
-the device keeps filtering on its previous lists. Wire-protocol detail:
+Applies the changes made by the `set*` verbs and Delete on an NGT-1 or NGW-1
+(firmware 2.x). Firmware 3.x applies each change as it is made, so there it
+succeeds and does nothing. Wire-protocol detail:
 [activate-pgn-enable-lists.md](../../../../docs/DataFormats/Binary/bem-detail/activate-pgn-enable-lists.md).
 
 ```cpp
@@ -228,11 +251,11 @@ void activatePgnEnableLists(std::chrono::milliseconds timeout,
 
 ### Default PGN Enable List (`0x4C`)
 
-Restores the operating-mode default Rx/Tx enable list(s), discarding
-session-only mutations. Useful for "reset to known good" flows. The
+Restores the operating-mode default Rx/Tx enable list(s), replacing whatever
+was set. Useful for "reset to known good" flows. The
 selector is the `DeletePgnListSelector` enum
 (`public/bem_responses/pgn_enable_lists.hpp`): `RxList`, `TxList` or `Both`.
-Follow with `activatePgnEnableLists()` to apply. Wire-protocol detail:
+It applies at once; no activate is needed. Wire-protocol detail:
 [default-pgn-enable-list.md](../../../../docs/DataFormats/Binary/bem-detail/default-pgn-enable-list.md).
 
 ```cpp
@@ -243,7 +266,7 @@ void defaultPgnEnableList(DeletePgnListSelector selector,
 
 ### Params PGN Enable Lists (`0x4D`)
 
-Read-only query returning sizing/status info about the session lists
+Read-only query returning sizing/status info about the lists
 (entry counts, capacity, sync state); `RemoteDevice` only. The response
 (`ParamsPgnEnableListsResponse`,
 `public/bem_responses/params_pgn_enable_lists.hpp`) includes `isRxSynced()` /
@@ -260,19 +283,19 @@ void getParamsPgnEnableLists(std::chrono::milliseconds timeout,
 ## Typical configuration flow (local gateway)
 
 ```cpp
-/* 1. Stage enable changes on the session lists */
+/* Each set applies at once and is saved by the device */
 session->setRxPgnEnable(129025, /* enable */ 1, std::chrono::seconds(3), ack);
 session->setTxPgnEnableWithRate(129025, 1, /* ms */ 100, std::chrono::seconds(3), ack);
-
-/* 2. Activate — the device starts honouring the new lists */
-session->activatePgnEnableLists(std::chrono::seconds(3), ack);
 ```
 
 (each `ack` is a `BemResultCallback`; chain the calls from inside the
 previous callback if strict ordering matters — the SDK correlates one
 in-flight request per command type.)
 
-Nothing here writes EEPROM/FLASH: a power cycle restores the stored
-configuration. To persist on a remote device, follow with its
-`commitToEeprom()` / `commitToFlash()` verb
-([device-control.md](device-control.md)).
+Nothing else is needed: the changes are still there after a power cycle. An
+NGT-1 or NGW-1 (firmware 2.x) applies and saves them by itself about ten
+seconds after the last set. To apply them straight away, add:
+
+```cpp
+session->activatePgnEnableLists(std::chrono::seconds(3), ack);
+```

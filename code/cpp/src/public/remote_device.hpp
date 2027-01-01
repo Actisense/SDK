@@ -367,7 +367,9 @@ namespace Actisense
 									  BemResultCallback callback);
 
 			/**************************************************************************/ /**
-			 \brief      Activate the device's session PGN-enable lists.
+			 \brief      Activate the device's PGN-enable lists.
+			 \details    Needed only by firmware 2.x. Firmware 3.x applies each change as
+						 it is made: it succeeds and does nothing.
 			 *******************************************************************************/
 			void activatePgnEnableLists(std::chrono::milliseconds timeout,
 										BemResultCallback callback);

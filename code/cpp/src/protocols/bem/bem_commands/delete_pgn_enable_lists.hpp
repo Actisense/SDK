@@ -7,8 +7,9 @@
  \date       (Created) 28/01/2026
  \brief      Delete PGN Enable Lists BEM command types and helpers
  \details    Structures and functions for encoding/decoding Delete PGN Enable
-			 Lists (0x4A) BEM commands. This command clears session PGN enable
-			 lists without affecting stored configuration until committed.
+			 Lists (0x4A) BEM commands. This command clears the PGN enable lists.
+			 When that applies and is saved depends on the firmware: see
+			 docs/bem-commands/pgn-enable-lists.md.
 
 			 The DeletePgnListSelector enum itself is public — it is a parameter
 			 of Session::defaultPgnEnableList and RemoteDevice::defaultPgnEnableList

@@ -211,14 +211,9 @@ Response showing PGN 129025 enabled, reporting its single-PGN mask:
 
 - **Default Masks**: If PGN Mask is omitted from the Set request, the device uses its library-defined default mask for that PGN. Defaults are PGN-specific: a single-PGN definition defaults to a Match PGN mask, while a definition that represents a block of PGNs — such as the manufacturer proprietary ranges — defaults to the mask covering its whole block.
 
-- **Persistence**: Changes made with this command are **not automatically persistent**. To save the Rx PGN Enable configuration:
-  1. Enable/disable desired PGNs with this command
-  2. Send [Commit To EEPROM](commit-to-eeprom.md) to save
-  3. Configuration will persist across device resets
+- **Takes effect and is saved at once**: A successful Set applies straight away and the device saves it in the list of its current operating mode, so it is still there after a restart. No [Activate PGN Enable Lists](activate-pgn-enable-lists.md) or [Commit To EEPROM](commit-to-eeprom.md) is needed; firmware 3.x answers both with success and does nothing. An EMU-1 is the exception: it does not save the change, which lasts until the next restart.
 
-  Without commit, changes are lost on power cycle.
-
-- **Activation**: After changing PGN enable settings, you may need to send [Activate PGN Enable Lists](activate-pgn-enable-lists.md) to apply the new filter configuration immediately. Some devices apply changes automatically, others require explicit activation.
+- **NGT-1 and NGW-1 (firmware 2.x)**: a Set takes effect on Activate PGN Enable Lists and is saved by Commit To EEPROM. The device also does both by itself about ten seconds after the last change.
 
 - **Performance Impact**: Enabling too many PGNs on a busy NMEA 2000 network can impact device performance and increase bus loading. Enable only the PGNs your application actually needs.
 
@@ -227,9 +222,7 @@ Response showing PGN 129025 enabled, reporting its single-PGN mask:
 - **Typical Workflow**:
   1. Query [Supported PGN List](supported-pgn-list.md) to see what PGNs the device supports
   2. Enable specific PGNs needed for your application using this command
-  3. Send [Commit To EEPROM](commit-to-eeprom.md) to save configuration
-  4. Send [Activate PGN Enable Lists](activate-pgn-enable-lists.md) if needed
-  5. Device now filters Rx messages based on enabled PGNs
+  3. Device now filters Rx messages based on enabled PGNs. On an NGT-1 or NGW-1, send [Activate PGN Enable Lists](activate-pgn-enable-lists.md) and [Commit To EEPROM](commit-to-eeprom.md) to apply and save the changes at once
 
 - **Error Handling**: Common error responses:
   - ES11_COMMAND_DATA_OUT_OF_RANGE (-1159): Invalid PGN ID or unsupported PGN
@@ -267,6 +260,6 @@ Response showing PGN 129025 enabled, reporting its single-PGN mask:
   - [Rx PGN Enable List](rx-pgn-enable-list-f2.md) - Retrieve complete list of enabled Rx PGNs
   - [Tx PGN Enable](tx-pgn-enable.md) - Configure transmission of PGNs
   - [Supported PGN List](supported-pgn-list.md) - Query which PGNs device supports
-  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply PGN filter changes
+  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply PGN filter changes (NGT-1 and NGW-1)
   - [Delete PGN Enable Lists](delete-pgn-enable-lists.md) - Clear all Rx/Tx enable lists
-  - [Commit To EEPROM](commit-to-eeprom.md) - Save configuration persistently
+  - [Commit To EEPROM](commit-to-eeprom.md) - Save configuration (NGT-1 and NGW-1)

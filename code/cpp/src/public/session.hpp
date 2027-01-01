@@ -173,9 +173,10 @@ namespace Actisense
 			   and host-to-bus. They mirror the same-named RemoteDevice verbs (GIT-93),
 			   which act on a device reached over the N2K bus instead (GIT-136).
 
-			   Changes are session-only until committed: set the individual entries,
-			   then call activatePgnEnableLists() to apply them. Nothing here writes
-			   EEPROM/FLASH, so a power cycle restores the stored configuration. */
+			   A set applies at once and the device saves it, so no activate or commit
+			   is needed. An NGT-1 or NGW-1 (firmware 2.x) instead applies a set on
+			   activatePgnEnableLists(), and applies and saves it by itself about ten
+			   seconds after the last change. */
 
 			/**************************************************************************/ /**
 			 \brief      Get the Rx-enable state for a single PGN on the local gateway.
@@ -192,9 +193,11 @@ namespace Actisense
 			 \param[in]  enable    0 = disabled, 1 = enabled, 2 = respond mode
 			 \param[in]  timeout   Response timeout
 			 \param[in]  callback  Invoked with the device's acknowledgement
-			 \details    Takes effect on the next activatePgnEnableLists() call. In firmware later
-						 than v3.206, a proprietary range's base PGN (65280 or 130816) switches
-						 reception of the whole range on or off.
+			 \details    A successful set is saved by the device and takes effect at once;
+						 activatePgnEnableLists() is accepted but not needed (see above for
+						 an NGT-1 or NGW-1). In firmware later than v3.206, a proprietary
+						 range's base PGN (65280 or 130816) switches reception of the whole
+						 range on or off.
 			 *******************************************************************************/
 			void setRxPgnEnable(uint32_t pgn, uint8_t enable, std::chrono::milliseconds timeout,
 								BemResultCallback callback);
@@ -231,10 +234,10 @@ namespace Actisense
 			 \param[in]  timeout   Response timeout
 			 \param[in]  callback  Invoked with the device's acknowledgement
 			 \details    A successful set is saved by the device and takes effect at once;
-						 activatePgnEnableLists() is accepted but not needed. In firmware later
-						 than v3.206, a proprietary range's base PGN (65280 or 130816) switches
-						 the whole range: its own bit is never set, and a get of it reports the
-						 range's switch.
+						 activatePgnEnableLists() is accepted but not needed (see above for
+						 an NGT-1 or NGW-1). In firmware later than v3.206, a proprietary
+						 range's base PGN (65280 or 130816) switches the whole range: its own
+						 bit is never set, and a get of it reports the range's switch.
 			 *******************************************************************************/
 			void setTxPgnEnable(uint32_t pgn, uint8_t enable, std::chrono::milliseconds timeout,
 								BemResultCallback callback);
@@ -252,12 +255,12 @@ namespace Actisense
 										BemResultCallback callback);
 
 			/**************************************************************************/ /**
-			 \brief      Activate the local gateway's session PGN-enable lists.
+			 \brief      Activate the local gateway's PGN-enable lists.
 			 \param[in]  timeout   Response timeout
 			 \param[in]  callback  Invoked with the device's acknowledgement
-			 \details    Applies the entries accumulated by the set* verbs above.
-						 Until this is called, those entries are staged and the
-						 device keeps filtering on its previous lists.
+			 \details    Needed only by an NGT-1 or NGW-1 (firmware 2.x), which applies
+						 the changes made by the set* verbs on this call. Firmware 3.x
+						 applies each change as it is made: it succeeds and does nothing.
 			 *******************************************************************************/
 			void activatePgnEnableLists(std::chrono::milliseconds timeout,
 										BemResultCallback callback);
@@ -267,9 +270,9 @@ namespace Actisense
 			 \param[in]  selector  Which list(s) to restore (Rx, Tx, or Both)
 			 \param[in]  timeout   Response timeout
 			 \param[in]  callback  Invoked with the device's acknowledgement
-			 \details    Discards session-only enable mutations, returning the
-						 selected list(s) to the defaults for the current operating
-						 mode. Follow with activatePgnEnableLists() to apply.
+			 \details    Replaces the selected list(s) with the defaults for the current
+						 operating mode. Takes effect at once and is saved by the device;
+						 firmware 3.x before v3.150 does not save it.
 			 *******************************************************************************/
 			void defaultPgnEnableList(DeletePgnListSelector selector,
 									  std::chrono::milliseconds timeout,

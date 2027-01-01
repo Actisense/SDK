@@ -7,11 +7,9 @@
  \date       (Created) 28/01/2026
  \brief      Activate PGN Enable Lists BEM command types and helpers
  \details    Structures and functions for encoding/decoding Activate PGN Enable
-			 Lists (0x4B) BEM commands. This command applies session PGN enable
-			 lists to hardware, making them active.
-
-			 Note: Session lists must be built with 0x4E/0x4F before activation.
-			 To persist changes, commit to EEPROM/FLASH after activation.
+			 Lists (0x4B) BEM commands. An NGT-1 or NGW-1 (firmware 2.x) applies
+			 its changed PGN enable lists on this command. Firmware 3.x applies
+			 each change as it is made: it succeeds and does nothing.
 
  \copyright  <h2>&copy; COPYRIGHT 2026 Active Research Limited<br>ALL RIGHTS RESERVED</h2>
  *******************************************************************************/

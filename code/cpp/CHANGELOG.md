@@ -92,8 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   NMEA 2000 bus; the new ones act on the locally-attached gateway. Previously
   this was possible only through SDK-internal headers, so a consumer of the
   public API could configure a *remote* device's filters but not their own
-  gateway's. Entries are session-only until `activatePgnEnableLists()` is
-  called, and nothing here writes EEPROM/FLASH.
+  gateway's.
 
 - **`DeletePgnListSelector` is now a public type**, in
   `public/bem_responses/pgn_enable_lists.hpp` (reachable via `public/api.hpp`).
@@ -198,6 +197,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rewrite of the same example.)
 
 ### Documentation
+
+- **PGN enable lists: a change applies and is saved without activate or
+  commit.** `docs/bem-commands/pgn-enable-lists.md`, the Rx PGN Enable
+  wire-protocol page and the header comments said that a change waits for
+  `activatePgnEnableLists()` and is lost on a power cycle unless committed.
+  That is so only of the NGT-1 and NGW-1 (firmware 2.x), which also apply and
+  save it by themselves about ten seconds after the last change. Firmware 3.x
+  applies each set at once and saves it; activate and commit succeed and do
+  nothing. Delete and Default apply at once, and the device saves them from
+  v3.150. An EMU-1 saves no list change. No SDK behaviour changes.
 
 - **65280 and 130816 switch a whole proprietary range.**
   `docs/DataFormats/Binary/bem-detail/` (Rx and Tx PGN Enable and the two

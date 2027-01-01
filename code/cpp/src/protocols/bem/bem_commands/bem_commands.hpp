@@ -84,8 +84,8 @@ namespace Actisense
 
 			/* PGN List Management Commands */
 			GetSupportedPgnList = 0x40,	 ///< Get list of supported PGNs (multi-message, transferId)
-			DeletePgnEnableLists = 0x4A, ///< Delete PGN enable lists from session
-			ActivatePgnEnableLists = 0x4B,	///< Activate session PGN enable lists
+			DeletePgnEnableLists = 0x4A, ///< Delete PGN enable lists
+			ActivatePgnEnableLists = 0x4B,	///< Activate PGN enable lists
 			DefaultPgnEnableList = 0x4C,	///< Restore default PGN enable lists
 			ParamsPgnEnableLists = 0x4D,	///< Get PGN enable list parameters/status
 			GetSetRxPgnEnableListF2 = 0x4E, ///< Get/Set Rx PGN enable list (Format 2)
