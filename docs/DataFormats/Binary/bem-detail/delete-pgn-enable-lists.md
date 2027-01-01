@@ -1,11 +1,11 @@
 # Delete PGN Enable Lists
 
-Deletes the Rx PGN Enable List, the Tx PGN Enable List or both, allowing you to rebuild from scratch. On firmware 3.x the PGNs the device must keep stay enabled.
+Deletes the Rx PGN Enable List, the Tx PGN Enable List or both, allowing you to rebuild from scratch. Except on an NGT-1 or NGW-1, the PGNs the device must keep stay enabled.
 
 When the deletion applies and is saved depends on the firmware:
 
 - **3.150 and later**: it applies at once and the device saves it.
-- **3.x before 3.150**: it applies at once but is not saved on its own, so a restart brings the previous list back unless a later [Rx PGN Enable](rx-pgn-enable.md) or [Tx PGN Enable](tx-pgn-enable.md) Set saved the list.
+- **3.x before 3.150, and PRO-MUX, PRO-BUF and PRO-NDC-1-E2K 2.x releases up to 2.569**: it applies at once but is not saved on its own, so a restart brings the previous list back unless a later [Rx PGN Enable](rx-pgn-enable.md) or [Tx PGN Enable](tx-pgn-enable.md) Set saved the list.
 - **NGT-1 and NGW-1 (2.x)**: it applies on [Activate PGN Enable Lists](activate-pgn-enable-lists.md) and is saved by [Commit To EEPROM](commit-to-eeprom.md). The device also does both by itself about ten seconds after the last change.
 
 ## Command Ids
@@ -93,16 +93,16 @@ Response confirming both lists deleted:
 
 ## Notes
 
-- **Cases not saved on firmware 3.x**:
-  - On a device in Rx-All mode the Rx list is full again after a restart, because that mode receives every PGN each time it starts
-  - An EMU-1 saves no PGN Enable List change, and refuses this command
+- **Other cases not saved**:
+  - On a device in a mode that receives every PGN, the Rx list is full again after a restart, because the mode receives every PGN each time it starts. NGT Transfer Rx All is such a mode; on some gateways so are the W2K Normal, User and CAN-packet modes
+  - An EMU-1 saves no PGN Enable List change, and from firmware 3.150 refuses this command
 
 - **Workflow for Rebuilding Lists**:
   1. **Delete** existing list using this command
   2. **Add** individual PGNs using [Rx PGN Enable](rx-pgn-enable.md) or [Tx PGN Enable](tx-pgn-enable.md)
   3. On an NGT-1 or NGW-1 only, **Activate** the new list and **persist** it with [Commit To EEPROM](commit-to-eeprom.md)
 
-- **Effect on Traffic**: Firmware 3.x applies the deletion to CAN traffic at once. On an NGT-1 or NGW-1:
+- **Effect on Traffic**: Other devices apply the deletion to CAN traffic at once. On an NGT-1 or NGW-1:
   - The hardware continues using previous settings until [Activate](activate-pgn-enable-lists.md) is called, or until the device applies the change itself about ten seconds after the last one
   - This allows building a complete new list before activating
 
@@ -113,7 +113,7 @@ Response confirming both lists deleted:
   | 0x01 | Tx | Transmit PGN Enable List |
   | 0x02 | RxTx | Both Rx and Tx lists |
 
-- **List After Delete**: On firmware 3.x, after deletion:
+- **List After Delete**: Except on an NGT-1 or NGW-1, after deletion:
   - [Rx PGN Enable List F2](rx-pgn-enable-list-f2.md) returns only the PGNs the device must keep
   - [Params PGN Enable Lists](params-pgn-enable-lists.md) counts only those
   - List is ready to receive new PGN additions

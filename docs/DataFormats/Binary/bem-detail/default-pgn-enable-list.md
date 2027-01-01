@@ -2,7 +2,7 @@
 
 Reverts Rx and/or Tx PGN Enable Lists back to factory default settings and automatically activates the new lists by re-initializing the hardware. This command restores both EEPROM and session (RAM) values in one operation.
 
-**Compatibility note**: Firmware 3.x restores the defaults of the device's current operating mode. Firmware 3.150 and later applies and saves them at once. Firmware 3.x before 3.150 applies them at once but does not save them on their own, so a restart brings the previous list back unless a later [Rx PGN Enable](rx-pgn-enable.md) or [Tx PGN Enable](tx-pgn-enable.md) Set saved the list.
+**Compatibility note**: Firmware 3.x restores the defaults of the device's current operating mode. Firmware 3.150 and later applies and saves them at once. Firmware 3.x before 3.150, and PRO-MUX, PRO-BUF and PRO-NDC-1-E2K 2.x releases up to 2.569, apply them at once but do not save them on their own, so a restart brings the previous list back unless a later [Rx PGN Enable](rx-pgn-enable.md) or [Tx PGN Enable](tx-pgn-enable.md) Set saved the list. An NGT-1 or NGW-1 (2.x) restores both lists, whichever List ID is sent.
 
 This command performs a complete factory reset of the specified PGN Enable Lists, erasing any custom configuration. It is useful for troubleshooting or returning to a known-good state.
 

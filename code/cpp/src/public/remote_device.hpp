@@ -368,14 +368,15 @@ namespace Actisense
 
 			/**************************************************************************/ /**
 			 \brief      Activate the device's PGN-enable lists.
-			 \details    Needed only by firmware 2.x. Firmware 3.x applies each change as
-						 it is made: it succeeds and does nothing.
+			 \details    Needed only by an NGT-1 or NGW-1. Other devices apply each change
+						 as it is made: there it succeeds and does nothing.
 			 *******************************************************************************/
 			void activatePgnEnableLists(std::chrono::milliseconds timeout,
 										BemResultCallback callback);
 
 			/**************************************************************************/ /**
 			 \brief      Restore the operating-mode default Rx/Tx enable list(s).
+			 \details    An NGT-1 or NGW-1 restores both lists, whatever the selector says.
 			 *******************************************************************************/
 			void defaultPgnEnableList(DeletePgnListSelector selector,
 									  std::chrono::milliseconds timeout,

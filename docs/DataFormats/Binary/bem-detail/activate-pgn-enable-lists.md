@@ -2,7 +2,7 @@
 
 Applies changes made to the PGN Enable Lists on an NGT-1 or NGW-1 (firmware 2.x), by re-initializing the hardware to use the new PGN settings.
 
-**Compatibility note**: Firmware 3.x applies each PGN Enable List change as it is made, and saves it itself (see [Default PGN Enable List](default-pgn-enable-list.md) and [Delete PGN Enable Lists](delete-pgn-enable-lists.md) for the releases from which those two are saved). There this command is answered with success and does nothing: the CAN hardware is not re-initialized and traffic does not pause.
+**Compatibility note**: Firmware 3.x, and PRO-MUX, PRO-BUF and PRO-NDC-1-E2K 2.x releases, apply each PGN Enable List change as it is made, and save it themselves (see [Default PGN Enable List](default-pgn-enable-list.md) and [Delete PGN Enable Lists](delete-pgn-enable-lists.md) for the releases from which those two are saved). There this command is answered with success and does nothing: the CAN hardware is not re-initialized and traffic does not pause.
 
 After modifying the PGN Enable List using [Rx PGN Enable](rx-pgn-enable.md), [Tx PGN Enable](tx-pgn-enable.md), or [Delete PGN Enable Lists](delete-pgn-enable-lists.md), an NGT-1 or NGW-1 makes those changes effective when this command is called. It also applies and saves them by itself about ten seconds after the last change.
 

@@ -199,14 +199,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - **PGN enable lists: a change applies and is saved without activate or
-  commit.** `docs/bem-commands/pgn-enable-lists.md`, the Rx PGN Enable
-  wire-protocol page and the header comments said that a change waits for
+  commit.** `docs/bem-commands/pgn-enable-lists.md`, the PGN Enable List
+  wire-protocol pages and the header comments said that a change waits for
   `activatePgnEnableLists()` and is lost on a power cycle unless committed.
   That is so only of the NGT-1 and NGW-1 (firmware 2.x), which also apply and
-  save it by themselves about ten seconds after the last change. Firmware 3.x
-  applies each set at once and saves it; activate and commit succeed and do
-  nothing. Delete and Default apply at once, and the device saves them from
-  v3.150. An EMU-1 saves no list change. No SDK behaviour changes.
+  save it by themselves about ten seconds after the last change, and restore
+  both lists on Default whatever the selector says. Firmware 3.x, and PRO-MUX,
+  PRO-BUF and PRO-NDC-1-E2K 2.x, apply each set at once and save it; activate
+  and commit succeed and do nothing. Delete and Default apply at once, and
+  firmware 3.x saves them from v3.150 (the 2.x releases up to v2.569 of those
+  three do not). An EMU-1 saves no list change. No SDK behaviour changes.
 
 - **65280 and 130816 switch a whole proprietary range.**
   `docs/DataFormats/Binary/bem-detail/` (Rx and Tx PGN Enable and the two

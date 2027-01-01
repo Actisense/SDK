@@ -259,8 +259,9 @@ namespace Actisense
 			 \param[in]  timeout   Response timeout
 			 \param[in]  callback  Invoked with the device's acknowledgement
 			 \details    Needed only by an NGT-1 or NGW-1 (firmware 2.x), which applies
-						 the changes made by the set* verbs on this call. Firmware 3.x
-						 applies each change as it is made: it succeeds and does nothing.
+						 the changes made by the set* verbs on this call. Other devices
+						 apply each change as it is made: there it succeeds and does
+						 nothing.
 			 *******************************************************************************/
 			void activatePgnEnableLists(std::chrono::milliseconds timeout,
 										BemResultCallback callback);
@@ -271,8 +272,10 @@ namespace Actisense
 			 \param[in]  timeout   Response timeout
 			 \param[in]  callback  Invoked with the device's acknowledgement
 			 \details    Replaces the selected list(s) with the defaults for the current
-						 operating mode. Takes effect at once and is saved by the device;
-						 firmware 3.x before v3.150 does not save it.
+						 operating mode. An NGT-1 or NGW-1 restores both
+						 lists, whatever the selector says. Takes effect at once and is
+						 saved by the device; firmware 3.x before v3.150, and PRO-MUX,
+						 PRO-BUF and PRO-NDC-1-E2K 2.x up to v2.569, do not save it.
 			 *******************************************************************************/
 			void defaultPgnEnableList(DeletePgnListSelector selector,
 									  std::chrono::milliseconds timeout,

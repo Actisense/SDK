@@ -33,18 +33,22 @@ depends on the firmware:
 | Firmware | The change applies | The change is saved |
 | -------- | ------------------ | ------------------- |
 | 3.150 and later | At once | At once, by the device |
-| 3.x before 3.150 | At once | `0x46` and `0x47`: at once. Delete and Default: not on their own, so a restart brings the previous list back unless a later `0x46` or `0x47` set saved the list |
+| 3.x before 3.150, and PRO-MUX, PRO-BUF and PRO-NDC-1-E2K 2.x releases up to 2.569 | At once | `0x46` and `0x47`: at once. Delete and Default: not on their own, so a restart brings the previous list back unless a later `0x46` or `0x47` set saved the list |
 | NGT-1 and NGW-1 (2.x) | `0x46`, `0x47` and Delete: on Activate. Default: at once | `0x46`, `0x47` and Delete: on Commit-To-EEPROM. The device also applies and saves them by itself about ten seconds after the last change. Default: at once |
 
-On 3.x firmware `activatePgnEnableLists()` and `commitToEeprom()` succeed and
-do nothing, so code that calls them for a 2.x device can run unchanged.
+On every device but the NGT-1 and NGW-1, `activatePgnEnableLists()` and
+`commitToEeprom()` succeed and do nothing, so code written for those two can run
+unchanged. `commitToEeprom()` is a `RemoteDevice` verb and a `Session` has none:
+a directly connected NGT-1 or NGW-1 saves by its own ten-second save.
 
-Two cases are not saved on 3.x firmware:
+Two more cases are not saved:
 
 - An EMU-1 saves no enable-list change. An Rx set lasts until the next
-  restart, and a Tx set, Delete and Default are refused.
-- An Rx Delete on a device in Rx-All mode lasts until the next restart: that
-  mode receives every PGN again each time it starts.
+  restart, and from firmware 3.150 a Tx set, Delete and Default are refused.
+- An Rx Delete on a device in a mode that receives every PGN lasts until the
+  next restart, because the mode receives every PGN again each time it starts.
+  NGT Transfer Rx All is such a mode; on some gateways so are the W2K Normal,
+  User and CAN-packet modes.
 
 ---
 
@@ -255,7 +259,8 @@ Restores the operating-mode default Rx/Tx enable list(s), replacing whatever
 was set. Useful for "reset to known good" flows. The
 selector is the `DeletePgnListSelector` enum
 (`public/bem_responses/pgn_enable_lists.hpp`): `RxList`, `TxList` or `Both`.
-It applies at once; no activate is needed. Wire-protocol detail:
+It applies at once; no activate is needed. An NGT-1 or NGW-1 restores both lists,
+whatever the selector says. Wire-protocol detail:
 [default-pgn-enable-list.md](../../../../docs/DataFormats/Binary/bem-detail/default-pgn-enable-list.md).
 
 ```cpp
