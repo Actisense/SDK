@@ -7,6 +7,8 @@ Use this command to:
 - Verify synchronization between session and hardware
 - Monitor list utilization for diagnostics
 
+**Compatibility note**: Firmware 3.x applies each PGN Enable List change as it is made and saves it itself, and always reports both synchronization flags as YES (0x01). The NO states described on this page occur only on an NGT-1 or NGW-1 (firmware 2.x). The flags do not show the exceptions: see [Delete PGN Enable Lists](delete-pgn-enable-lists.md) and [Default PGN Enable List](default-pgn-enable-list.md) for changes that firmware 3.x does not save.
+
 ## Command Ids
 
 | Type | BST ID | BEM Id |

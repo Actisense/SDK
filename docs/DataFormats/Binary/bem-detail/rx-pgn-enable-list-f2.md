@@ -263,8 +263,7 @@ Second message continuing the 50 PGN list:
 - **Modifying the List**: To change the Rx PGN Enable List:
   1. Use [Delete PGN Enable Lists](delete-pgn-enable-lists.md) to clear existing list
   2. Use [Rx PGN Enable](rx-pgn-enable.md) to add individual PGNs
-  3. Use [Activate PGN Enable Lists](activate-pgn-enable-lists.md) to apply changes
-  4. Use [Commit To EEPROM](commit-to-eeprom.md) for persistence
+  3. On an NGT-1 or NGW-1 (firmware 2.x) only, use [Activate PGN Enable Lists](activate-pgn-enable-lists.md) to apply changes and [Commit To EEPROM](commit-to-eeprom.md) for persistence. Firmware 3.x applies and saves each [Rx PGN Enable](rx-pgn-enable.md) Set as it is made
 
 - **Performance Considerations**:
   - Query this command once during initialization
@@ -293,5 +292,5 @@ Second message continuing the 50 PGN list:
   - [Rx PGN Enable](rx-pgn-enable.md) - Individual PGN configuration (0x46)
   - [Supported PGN List](supported-pgn-list.md) - PGN Index to PGN ID mapping (0x40)
   - [Delete PGN Enable Lists](delete-pgn-enable-lists.md) - Clear lists (0x4A)
-  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply changes (0x4B)
+  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply changes on NGT-1 and NGW-1 (0x4B)
   - [Params PGN Enable Lists](params-pgn-enable-lists.md) - List capacity info (0x4D)

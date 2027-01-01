@@ -2,6 +2,8 @@
 
 Reverts Rx and/or Tx PGN Enable Lists back to factory default settings and automatically activates the new lists by re-initializing the hardware. This command restores both EEPROM and session (RAM) values in one operation.
 
+**Compatibility note**: Firmware 3.x restores the defaults of the device's current operating mode. Firmware 3.150 and later applies and saves them at once. Firmware 3.x before 3.150 applies them at once but does not save them on their own, so a restart brings the previous list back unless a later [Rx PGN Enable](rx-pgn-enable.md) or [Tx PGN Enable](tx-pgn-enable.md) Set saved the list.
+
 This command performs a complete factory reset of the specified PGN Enable Lists, erasing any custom configuration. It is useful for troubleshooting or returning to a known-good state.
 
 **Warning**: This command causes a full re-initialization of the device and should be used sparingly. All custom PGN configurations for the specified list(s) will be lost.
@@ -102,12 +104,12 @@ Response confirming both lists restored:
   - NGW-1: Common gateway PGNs enabled
   - Check device documentation for specific defaults
 
-- **Automatic Activation**: Unlike [Delete](delete-pgn-enable-lists.md):
+- **Automatic Activation**:
   - This command automatically activates the new list
   - No need to call [Activate PGN Enable Lists](activate-pgn-enable-lists.md)
   - Changes are immediately effective
 
-- **Automatic EEPROM Commit**: Unlike [Delete](delete-pgn-enable-lists.md):
+- **Automatic EEPROM Commit** (NGT-1, NGW-1, and firmware 3.150 and later):
   - This command automatically commits to EEPROM
   - No need to call [Commit To EEPROM](commit-to-eeprom.md)
   - Changes survive device reset
@@ -126,12 +128,12 @@ Response confirming both lists restored:
   | 0x02 | RxTx | Both Rx and Tx lists |
 
 - **Comparison with Other Commands**:
-  | Command | Session | EEPROM | Activates |
-  |---------|---------|--------|-----------|
-  | Delete (0x4A) | Clears | No | No |
-  | Default (0x4C) | Restores | Restores | Yes |
-  | Activate (0x4B) | - | - | Yes |
-  | Commit (0x01) | - | Saves | No |
+  | Command | Firmware 3.150 and later | NGT-1 and NGW-1 (2.x) |
+  |---------|--------------------------|-----------------------|
+  | Delete (0x4A) | Applies and saves at once | Applies on Activate, saves on Commit, or both by itself after about ten seconds |
+  | Default (0x4C) | Applies and saves at once | Applies and saves at once |
+  | Activate (0x4B) | Does nothing | Applies changes |
+  | Commit (0x01) | Does nothing | Saves changes |
 
 - **Use Cases**:
   - **Factory Reset**: Restore device to known-good state
@@ -156,7 +158,7 @@ Response confirming both lists restored:
 
 - **See Also**:
   - [Delete PGN Enable Lists](delete-pgn-enable-lists.md) - Clear lists without restoring defaults (0x4A)
-  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply session changes (0x4B)
+  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply changes on NGT-1 and NGW-1 (0x4B)
   - [Rx PGN Enable List F2](rx-pgn-enable-list-f2.md) - View current Rx list (0x4E)
   - [Tx PGN Enable List F2](tx-pgn-enable-list-f2.md) - View current Tx list (0x4F)
   - [Params PGN Enable Lists](params-pgn-enable-lists.md) - Check list status (0x4D)

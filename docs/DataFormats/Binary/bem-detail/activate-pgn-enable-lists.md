@@ -1,10 +1,12 @@
 # Activate PGN Enable Lists
 
-Activates all PGNs in the newly created PGN Enable List by re-initializing the hardware to use the new PGN settings. This command applies session (RAM) changes to the actual CAN hardware configuration.
+Applies changes made to the PGN Enable Lists on an NGT-1 or NGW-1 (firmware 2.x), by re-initializing the hardware to use the new PGN settings.
 
-After modifying the PGN Enable List using [Rx PGN Enable](rx-pgn-enable.md), [Tx PGN Enable](tx-pgn-enable.md), or [Delete PGN Enable Lists](delete-pgn-enable-lists.md), this command must be called to make those changes effective.
+**Compatibility note**: Firmware 3.x applies each PGN Enable List change as it is made, and saves it itself (see [Default PGN Enable List](default-pgn-enable-list.md) and [Delete PGN Enable Lists](delete-pgn-enable-lists.md) for the releases from which those two are saved). There this command is answered with success and does nothing: the CAN hardware is not re-initialized and traffic does not pause.
 
-**Warning**: This command causes a brief pause in CAN traffic while the hardware re-initializes. Use sparingly.
+After modifying the PGN Enable List using [Rx PGN Enable](rx-pgn-enable.md), [Tx PGN Enable](tx-pgn-enable.md), or [Delete PGN Enable Lists](delete-pgn-enable-lists.md), an NGT-1 or NGW-1 makes those changes effective when this command is called. It also applies and saves them by itself about ten seconds after the last change.
+
+**Warning**: On an NGT-1 or NGW-1 this command causes a brief pause in CAN traffic while the hardware re-initializes. Use sparingly.
 
 ## Command Ids
 
@@ -77,7 +79,7 @@ Response showing activation failure:
 - As uint32_t: 0xFFFFFB7A
 - As int32_t (two's complement): -1158
 
-## Notes
+## Notes (NGT-1 and NGW-1)
 
 - **CAN Traffic Pause**: Activation causes a brief interruption:
   - Hardware stops processing CAN traffic momentarily
@@ -92,7 +94,7 @@ Response showing activation failure:
 
 - **Session vs EEPROM**: This command applies session (RAM) changes:
   - Changes are immediately active after this command
-  - Changes are lost on device reset unless committed to EEPROM
+  - Changes are lost on device reset unless saved, by [Commit To EEPROM](commit-to-eeprom.md) or by the device itself about ten seconds after the last change
   - After [Commit To EEPROM](commit-to-eeprom.md), changes survive reset
 
 - **Typical Workflow**:

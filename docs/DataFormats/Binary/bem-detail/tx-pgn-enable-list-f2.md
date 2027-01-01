@@ -282,8 +282,7 @@ For a device with 60 standard PGNs and some proprietary PGNs, the response seque
 - **Modifying the List**: To change the Tx PGN Enable List:
   1. Use [Delete PGN Enable Lists](delete-pgn-enable-lists.md) to clear existing list
   2. Use [Tx PGN Enable](tx-pgn-enable.md) to add individual PGNs
-  3. Use [Activate PGN Enable Lists](activate-pgn-enable-lists.md) to apply changes
-  4. Use [Commit To EEPROM](commit-to-eeprom.md) for persistence
+  3. On an NGT-1 or NGW-1 (firmware 2.x) only, use [Activate PGN Enable Lists](activate-pgn-enable-lists.md) to apply changes and [Commit To EEPROM](commit-to-eeprom.md) for persistence. Firmware 3.x applies and saves each [Tx PGN Enable](tx-pgn-enable.md) Set as it is made
 
 - **Non-periodic PGNs**: Tx Rate = 0xFFFF means the PGN is non-periodic - it is transmitted on event or on request rather than on a timer. It does not mean "use the default rate". To restore a PGN's library-defined default rate, send `0xFFFFFFFE` on [Tx PGN Enable](tx-pgn-enable.md).
 
@@ -308,5 +307,5 @@ For a device with 60 standard PGNs and some proprietary PGNs, the response seque
   - [Tx PGN Enable](tx-pgn-enable.md) - Individual PGN configuration (0x47)
   - [Supported PGN List](supported-pgn-list.md) - PGN Index to PGN ID mapping (0x40)
   - [Delete PGN Enable Lists](delete-pgn-enable-lists.md) - Clear lists (0x4A)
-  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply changes (0x4B)
+  - [Activate PGN Enable Lists](activate-pgn-enable-lists.md) - Apply changes on NGT-1 and NGW-1 (0x4B)
   - [Params PGN Enable Lists](params-pgn-enable-lists.md) - List capacity info (0x4D)
