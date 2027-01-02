@@ -272,10 +272,29 @@ void defaultPgnEnableList(DeletePgnListSelector selector,
 ### Params PGN Enable Lists (`0x4D`)
 
 Read-only query returning sizing/status info about the lists
-(entry counts, capacity, sync state); `RemoteDevice` only. The response
-(`ParamsPgnEnableListsResponse`,
-`public/bem_responses/params_pgn_enable_lists.hpp`) includes `isRxSynced()` /
-`isTxSynced()` helpers. Wire-protocol detail:
+(entry counts, capacity, sync state); `RemoteDevice` only. The response is a
+`ParamsPgnEnableListsResponse`
+(`public/bem_responses/params_pgn_enable_lists.hpp`):
+
+- `rxListActiveCount` of `rxListMaxCapacity` entries are in use in the Rx list,
+  and `txListActiveCount` of `txListMaxCapacity` in the Tx list. The device
+  sends one count per list, so `rxListSessionCount` and `txListSessionCount`
+  hold the same values: use `isSynced()` to find a change that is not yet
+  applied.
+- `rxRealCount` and `rxRealCapacity` are the "real" Rx PGNs of the wire page.
+  Firmware 3.x always sends 0 for both.
+- `isSynced()` is true when both lists are applied to the hardware. The device
+  sends one flag for both lists, so `isRxSynced()` and `isTxSynced()` always
+  agree with it.
+- `isStoreSynced()` is true when the device reports the lists as saved to
+  EEPROM.
+
+Firmware 3.x always reports the lists as applied and saved, so the sync values
+carry information only on an NGT-1 or NGW-1. The
+[wire page](../../../../docs/DataFormats/Binary/bem-detail/params-pgn-enable-lists.md)
+links the changes that firmware 3.x does not save.
+
+Wire-protocol detail:
 [params-pgn-enable-lists.md](../../../../docs/DataFormats/Binary/bem-detail/params-pgn-enable-lists.md).
 
 ```cpp

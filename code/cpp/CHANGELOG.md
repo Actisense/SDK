@@ -349,6 +349,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reports `ErrorCode::Timeout` with the fields that did arrive instead of
   nothing. A complete reply still completes as soon as its last part lands.
 
+- **`getParamsPgnEnableLists()` now reports the right capacities, counts and
+  sync state.** The response (BEM `0x4D`) was read with the wrong layout: most
+  fields of `ParamsPgnEnableListsResponse` held another field's value, and
+  `isSynced()` returned false on a device with nothing pending. The capacities,
+  `isSynced()`, `isRxSynced()` and `isTxSynced()` now do what their
+  documentation says. New fields carry the rest of the reply: `rxRealCount`,
+  `rxRealCapacity` and `storeSyncStatus`, with the helper `isStoreSynced()`.
+  Three things to check in existing code:
+  - The device sends one count per list, so the session and active counts of a
+    list are always equal. Use `isSynced()`, not a difference between them, to
+    find a change that is not yet applied.
+  - `rxSyncStatus` and `txSyncStatus` both hold the one hardware flag, with 0
+    for synced as documented. Code that worked around the fault by testing for 1
+    must change.
+  - `txSyncStatus` used to hold the EEPROM flag. Use `isStoreSynced()` for that.
+
 ### Changed (breaking)
 
 - **`ParsedMessageEvent` gained a trailing `std::optional<ResponseOrigin>
@@ -357,6 +373,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `EventVariant` that wraps it, so it is a binary-ABI break for consumers
   linking a pre-built SDK binary. Bump the binary version on the next release,
   per the precedent set by the 1.0.0 pimpl-handle ABI break.
+
+- **`ParamsPgnEnableListsResponse` gained the trailing members `rxRealCount`,
+  `rxRealCapacity` and `storeSyncStatus`.** Existing code compiles unchanged,
+  except a structured binding that names every member. The structure is larger,
+  so this too is a binary-ABI break for consumers linking a pre-built SDK
+  binary.
 
 ### Migration
 

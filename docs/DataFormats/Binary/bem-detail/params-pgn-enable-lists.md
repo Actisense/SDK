@@ -150,14 +150,14 @@ Response showing unsynchronized state after modifying list:
   | NO | NO | Session modified, needs both Activate and Commit |
 
 - **Capacity Planning**: Before adding PGNs, check:
-  - `Real Rx Count < Real Rx Capacity` for CAN receive PGNs
+  - `Real Rx Count < Real Rx Capacity` for CAN receive PGNs, unless Real Rx Capacity is 0. Firmware 3.x always sends 0 for both, and counts every receive PGN as virtual
   - `Virtual Rx Count < Virtual Rx Capacity` for virtual receive PGNs
   - `Virtual Tx Count < Virtual Tx Capacity` for virtual transmit PGNs
 
 - **Typical Capacity Values**:
   | Device | Real Rx | Virtual Rx | Virtual Tx |
   |--------|---------|------------|------------|
-  | NGT-1 | 255 | 50 | 50 |
+  | NGT-1 | 0 | 163 | 150 |
   | NGW-1 | 255 | 100 | 100 |
   - Actual values may vary by firmware version
 

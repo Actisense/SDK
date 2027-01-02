@@ -2026,20 +2026,17 @@ TEST_F(BemDeviceTest, ActivatePgnEnableLists_ParamsReflectsActivation)
 		<< "Params decode failed: " << err;
 
 	std::cout << "  Post-activate: Rx active=" << decoded.rxListActiveCount
-	          << " session=" << decoded.rxListSessionCount
+	          << " capacity=" << decoded.rxListMaxCapacity
 	          << " | Tx active=" << decoded.txListActiveCount
-	          << " session=" << decoded.txListSessionCount
-	          << " | rxSync=" << static_cast<int>(decoded.rxSyncStatus)
-	          << " txSync=" << static_cast<int>(decoded.txSyncStatus) << std::endl;
+	          << " capacity=" << decoded.txListMaxCapacity
+	          << " | synced=" << decoded.isSynced()
+	          << " stored=" << decoded.isStoreSynced() << std::endl;
 
-	/* Active counts must be non-zero on any device that ships with a
-	   factory-default Rx/Tx list. Sync-flag semantics are firmware-specific
-	   and not stable across products (NGX-1 reports rxSync=1 / txSync=1
-	   even immediately after Activate with no pending changes); don't
-	   assert on them here. The SDK contract this test covers is "Activate
-	   ack'd + Params GET decoded cleanly post-Activate." */
-	EXPECT_GT(decoded.rxListActiveCount, 0u);
+	/* The Tx list always holds the mandatory transmit PGNs. The Rx list can
+	   be empty. */
 	EXPECT_GT(decoded.txListActiveCount, 0u);
+	EXPECT_GE(decoded.rxListMaxCapacity, decoded.rxListActiveCount);
+	EXPECT_GE(decoded.txListMaxCapacity, decoded.txListActiveCount);
 }
 
 /* GIT-77 sign-off coverage: full PGN-enable lifecycle on NGX. Walks the
@@ -2079,7 +2076,7 @@ TEST_F(BemDeviceTest, PgnEnableLifecycle_DeleteSetActivateDefault)
 	const auto before = fetchParams("baseline");
 	ASSERT_TRUE(before.has_value());
 	std::cout << "  Lifecycle baseline: Rx active=" << before->rxListActiveCount
-	          << " session=" << before->rxListSessionCount << std::endl;
+	          << " capacity=" << before->rxListMaxCapacity << std::endl;
 
 	/* 2. Delete the Rx session list. */
 	{
@@ -2118,9 +2115,9 @@ TEST_F(BemDeviceTest, PgnEnableLifecycle_DeleteSetActivateDefault)
 	const auto afterActivate = fetchParams("after-activate");
 	ASSERT_TRUE(afterActivate.has_value());
 	std::cout << "  After activate: Rx active=" << afterActivate->rxListActiveCount
-	          << " session=" << afterActivate->rxListSessionCount
-	          << " | rxSync=" << static_cast<int>(afterActivate->rxSyncStatus)
-	          << " txSync=" << static_cast<int>(afterActivate->txSyncStatus) << std::endl;
+	          << " capacity=" << afterActivate->rxListMaxCapacity
+	          << " | synced=" << afterActivate->isSynced()
+	          << " stored=" << afterActivate->isStoreSynced() << std::endl;
 
 	/* 6. Restore factory defaults so the suite leaves the device clean. */
 	{
@@ -2134,7 +2131,7 @@ TEST_F(BemDeviceTest, PgnEnableLifecycle_DeleteSetActivateDefault)
 	const auto afterDefault = fetchParams("after-default");
 	ASSERT_TRUE(afterDefault.has_value());
 	std::cout << "  After default: Rx active=" << afterDefault->rxListActiveCount
-	          << " session=" << afterDefault->rxListSessionCount << std::endl;
+	          << " capacity=" << afterDefault->rxListMaxCapacity << std::endl;
 }
 
 /* ========================================================================== */

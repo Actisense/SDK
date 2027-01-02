@@ -274,33 +274,100 @@ TEST_F(PgnListManagementTest, ParamsPgnEnableLists_Builder)
 	EXPECT_FALSE(m_frame.empty());
 }
 
-TEST_F(PgnListManagementTest, ParamsPgnEnableLists_DecodeResponse)
+/* Data block captured from an NGT-1 (firmware 2.x). The non-zero counts and
+   capacities all differ. */
+TEST_F(PgnListManagementTest, ParamsPgnEnableLists_DecodeCapturedNgt1)
 {
-	/* Construct test response data (14 bytes) */
 	const std::array<uint8_t, 14> data = {
-		0x00, 0x01,   /* Rx max capacity = 256 */
-		0x0A, 0x00,   /* Rx session count = 10 */
-		0x08, 0x00,   /* Rx active count = 8 */
-		0x00, 0x03,   /* Tx max capacity = 768 */
-		0x14, 0x00,   /* Tx session count = 20 */
-		0x10, 0x00,   /* Tx active count = 16 */
-		0x00,         /* Rx sync status = synced */
-		0x01          /* Tx sync status = pending */
+		0x00, 0x00,   /* Real Rx count = 0 */
+		0x00, 0x00,   /* Real Rx capacity = 0 */
+		0x07, 0x00,   /* Virtual Rx count = 7 */
+		0xA3, 0x00,   /* Virtual Rx capacity = 163 */
+		0x0D, 0x00,   /* Virtual Tx count = 13 */
+		0x96, 0x00,   /* Virtual Tx capacity = 150 */
+		0x01,         /* Hardware sync status = YES */
+		0x01          /* EEPROM sync status = YES */
 	};
 
 	ParamsPgnEnableListsResponse response;
-	EXPECT_TRUE(decodeParamsPgnEnableListsResponse(data, response, m_error));
+	ASSERT_TRUE(decodeParamsPgnEnableListsResponse(data, response, m_error));
 	EXPECT_TRUE(m_error.empty());
 
-	EXPECT_EQ(response.rxListMaxCapacity, 256u);
-	EXPECT_EQ(response.rxListSessionCount, 10u);
-	EXPECT_EQ(response.rxListActiveCount, 8u);
-	EXPECT_EQ(response.txListMaxCapacity, 768u);
-	EXPECT_EQ(response.txListSessionCount, 20u);
-	EXPECT_EQ(response.txListActiveCount, 16u);
+	EXPECT_EQ(response.rxListMaxCapacity, 163u);
+	EXPECT_EQ(response.rxListSessionCount, 7u);
+	EXPECT_EQ(response.rxListActiveCount, 7u);
+	EXPECT_EQ(response.txListMaxCapacity, 150u);
+	EXPECT_EQ(response.txListSessionCount, 13u);
+	EXPECT_EQ(response.txListActiveCount, 13u);
 	EXPECT_TRUE(response.isRxSynced());
-	EXPECT_FALSE(response.isTxSynced());
-	EXPECT_FALSE(response.isSynced());
+	EXPECT_TRUE(response.isTxSynced());
+	EXPECT_TRUE(response.isSynced());
+	EXPECT_EQ(response.rxRealCount, 0u);
+	EXPECT_EQ(response.rxRealCapacity, 0u);
+	EXPECT_TRUE(response.isStoreSynced());
+}
+
+/* Data block captured from a gateway running firmware 3.x. */
+TEST_F(PgnListManagementTest, ParamsPgnEnableLists_DecodeCapturedFirmware3)
+{
+	const std::array<uint8_t, 14> data = {0x00, 0x00, 0x00, 0x00, 0x39, 0x00, 0xC8,
+										  0x00, 0x38, 0x00, 0xC8, 0x00, 0x01, 0x01};
+
+	ParamsPgnEnableListsResponse response;
+	ASSERT_TRUE(decodeParamsPgnEnableListsResponse(data, response, m_error));
+
+	EXPECT_EQ(response.rxListMaxCapacity, 200u);
+	EXPECT_EQ(response.rxListActiveCount, 57u);
+	EXPECT_EQ(response.txListMaxCapacity, 200u);
+	EXPECT_EQ(response.txListActiveCount, 56u);
+	EXPECT_TRUE(response.isSynced());
+	EXPECT_TRUE(response.isStoreSynced());
+}
+
+/* Constructed from the wire format: distinct bytes at every offset, including
+   the high bytes, which are zero in every captured reply. */
+TEST_F(PgnListManagementTest, ParamsPgnEnableLists_DecodeEveryOffset)
+{
+	const std::array<uint8_t, 14> data = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+										  0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x01, 0x00};
+
+	ParamsPgnEnableListsResponse response;
+	ASSERT_TRUE(decodeParamsPgnEnableListsResponse(data, response, m_error));
+
+	EXPECT_EQ(response.rxRealCount, 0x0201u);
+	EXPECT_EQ(response.rxRealCapacity, 0x0403u);
+	EXPECT_EQ(response.rxListSessionCount, 0x0605u);
+	EXPECT_EQ(response.rxListActiveCount, 0x0605u);
+	EXPECT_EQ(response.rxListMaxCapacity, 0x0807u);
+	EXPECT_EQ(response.txListSessionCount, 0x0A09u);
+	EXPECT_EQ(response.txListActiveCount, 0x0A09u);
+	EXPECT_EQ(response.txListMaxCapacity, 0x0C0Bu);
+	EXPECT_TRUE(response.isSynced());
+	EXPECT_FALSE(response.isStoreSynced());
+}
+
+/* Constructed from the wire format: all four combinations of the two flags. */
+TEST_F(PgnListManagementTest, ParamsPgnEnableLists_SyncFlags)
+{
+	for (const bool hardware : {false, true}) {
+		for (const bool store : {false, true}) {
+			std::array<uint8_t, 14> data = {};
+			data[12] = hardware ? 0x01 : 0x00;
+			data[13] = store ? 0x01 : 0x00;
+
+			ParamsPgnEnableListsResponse response;
+			ASSERT_TRUE(decodeParamsPgnEnableListsResponse(data, response, m_error));
+
+			EXPECT_EQ(response.isStoreSynced(), store);
+			/* The device reports one hardware flag for both lists */
+			EXPECT_EQ(response.isRxSynced(), hardware);
+			EXPECT_EQ(response.isTxSynced(), hardware);
+			EXPECT_EQ(response.isSynced(), hardware);
+			EXPECT_EQ(response.rxSyncStatus, hardware ? 0u : 1u);
+			EXPECT_EQ(response.txSyncStatus, hardware ? 0u : 1u);
+			EXPECT_EQ(response.storeSyncStatus, store ? 0u : 1u);
+		}
+	}
 }
 
 TEST_F(PgnListManagementTest, ParamsPgnEnableLists_DecodeTooShort)
@@ -316,18 +383,18 @@ TEST_F(PgnListManagementTest, ParamsPgnEnableLists_FormatOutput)
 {
 	ParamsPgnEnableListsResponse response;
 	response.rxListMaxCapacity = 256;
-	response.rxListSessionCount = 10;
-	response.rxListActiveCount = 8;
+	response.rxListActiveCount = 10;
 	response.txListMaxCapacity = 768;
-	response.txListSessionCount = 20;
-	response.txListActiveCount = 16;
-	response.rxSyncStatus = 0;
-	response.txSyncStatus = 0;
+	response.txListActiveCount = 20;
+	response.storeSyncStatus = 1;
 
 	const std::string result = formatParamsPgnEnableLists(response);
-	EXPECT_TRUE(result.find("256") != std::string::npos);
-	EXPECT_TRUE(result.find("768") != std::string::npos);
-	EXPECT_TRUE(result.find("Synced") != std::string::npos);
+	EXPECT_TRUE(result.find("Max Capacity: 256") != std::string::npos);
+	EXPECT_TRUE(result.find("In Use: 10") != std::string::npos);
+	EXPECT_TRUE(result.find("Max Capacity: 768") != std::string::npos);
+	EXPECT_TRUE(result.find("In Use: 20") != std::string::npos);
+	EXPECT_TRUE(result.find("Hardware Sync: Synced") != std::string::npos);
+	EXPECT_TRUE(result.find("EEPROM Sync: Pending") != std::string::npos);
 }
 
 /* Rx PGN Enable List F2 (0x4E) Tests --------------------------------------- */

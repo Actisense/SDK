@@ -42,14 +42,14 @@ namespace Actisense
 		 \param[out] outError   Error message if decoding fails
 		 \return     True on success, false on error
 		 \details    Response format (14 bytes):
-					 - Bytes 0-1:  Rx max capacity (uint16_t LE)
-					 - Bytes 2-3:  Rx session count (uint16_t LE)
-					 - Bytes 4-5:  Rx active count (uint16_t LE)
-					 - Bytes 6-7:  Tx max capacity (uint16_t LE)
-					 - Bytes 8-9:  Tx session count (uint16_t LE)
-					 - Bytes 10-11: Tx active count (uint16_t LE)
-					 - Byte 12:   Rx sync status
-					 - Byte 13:   Tx sync status
+					 - Bytes 0-1:   Real Rx PGN count (uint16_t LE)
+					 - Bytes 2-3:   Real Rx PGN capacity (uint16_t LE)
+					 - Bytes 4-5:   Virtual Rx PGN count (uint16_t LE)
+					 - Bytes 6-7:   Virtual Rx PGN capacity (uint16_t LE)
+					 - Bytes 8-9:   Virtual Tx PGN count (uint16_t LE)
+					 - Bytes 10-11: Virtual Tx PGN capacity (uint16_t LE)
+					 - Byte 12:     Hardware sync status (1=synced, 0=pending)
+					 - Byte 13:     EEPROM sync status (1=synced, 0=pending)
 		 *******************************************************************************/
 		[[nodiscard]] inline bool
 		decodeParamsPgnEnableListsResponse(std::span<const uint8_t> data,
@@ -62,25 +62,27 @@ namespace Actisense
 				return false;
 			}
 
+			const auto readU16 = [&data](std::size_t offset) {
+				return static_cast<uint16_t>(data[offset] |
+											 (static_cast<uint16_t>(data[offset + 1]) << 8));
+			};
+
 			/* Rx parameters */
-			response.rxListMaxCapacity =
-				static_cast<uint16_t>(data[0]) | (static_cast<uint16_t>(data[1]) << 8);
-			response.rxListSessionCount =
-				static_cast<uint16_t>(data[2]) | (static_cast<uint16_t>(data[3]) << 8);
-			response.rxListActiveCount =
-				static_cast<uint16_t>(data[4]) | (static_cast<uint16_t>(data[5]) << 8);
+			response.rxRealCount = readU16(0);
+			response.rxRealCapacity = readU16(2);
+			response.rxListSessionCount = readU16(4);
+			response.rxListActiveCount = response.rxListSessionCount;
+			response.rxListMaxCapacity = readU16(6);
 
 			/* Tx parameters */
-			response.txListMaxCapacity =
-				static_cast<uint16_t>(data[6]) | (static_cast<uint16_t>(data[7]) << 8);
-			response.txListSessionCount =
-				static_cast<uint16_t>(data[8]) | (static_cast<uint16_t>(data[9]) << 8);
-			response.txListActiveCount =
-				static_cast<uint16_t>(data[10]) | (static_cast<uint16_t>(data[11]) << 8);
+			response.txListSessionCount = readU16(8);
+			response.txListActiveCount = response.txListSessionCount;
+			response.txListMaxCapacity = readU16(10);
 
-			/* Sync status */
-			response.rxSyncStatus = data[12];
-			response.txSyncStatus = data[13];
+			/* On the wire 1 means synced; the response fields use 0 for synced */
+			response.rxSyncStatus = (data[12] == 1) ? 0 : 1;
+			response.txSyncStatus = response.rxSyncStatus;
+			response.storeSyncStatus = (data[13] == 1) ? 0 : 1;
 
 			return true;
 		}
@@ -107,17 +109,17 @@ namespace Actisense
 			result += "PGN Enable Lists Parameters:\n";
 			result += "  Rx List:\n";
 			result += "    Max Capacity: " + std::to_string(response.rxListMaxCapacity) + "\n";
-			result += "    Session Count: " + std::to_string(response.rxListSessionCount) + "\n";
-			result += "    Active Count: " + std::to_string(response.rxListActiveCount) + "\n";
-			result +=
-				"    Sync Status: " + std::string(response.isRxSynced() ? "Synced" : "Pending") +
-				"\n";
+			result += "    In Use: " + std::to_string(response.rxListActiveCount) + "\n";
+			result += "    Real Capacity: " + std::to_string(response.rxRealCapacity) + "\n";
+			result += "    Real In Use: " + std::to_string(response.rxRealCount) + "\n";
 			result += "  Tx List:\n";
 			result += "    Max Capacity: " + std::to_string(response.txListMaxCapacity) + "\n";
-			result += "    Session Count: " + std::to_string(response.txListSessionCount) + "\n";
-			result += "    Active Count: " + std::to_string(response.txListActiveCount) + "\n";
+			result += "    In Use: " + std::to_string(response.txListActiveCount) + "\n";
 			result +=
-				"    Sync Status: " + std::string(response.isTxSynced() ? "Synced" : "Pending") +
+				"  Hardware Sync: " + std::string(response.isSynced() ? "Synced" : "Pending") +
+				"\n";
+			result +=
+				"  EEPROM Sync: " + std::string(response.isStoreSynced() ? "Synced" : "Pending") +
 				"\n";
 
 			return result;

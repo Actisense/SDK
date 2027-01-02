@@ -1226,7 +1226,7 @@ TEST_F(BemRemoteDeviceTest, ActivatePgnEnableLists_ParamsReflectsActivation)
 	});
 	ASSERT_EQ(params.errorCode, ErrorCode::Ok);
 	ASSERT_TRUE(params.value.has_value());
-	EXPECT_GT(params.value->rxListActiveCount, 0u);
+	/* The Rx list can be empty; the Tx list holds the mandatory PGNs */
 	EXPECT_GT(params.value->txListActiveCount, 0u);
 }
 

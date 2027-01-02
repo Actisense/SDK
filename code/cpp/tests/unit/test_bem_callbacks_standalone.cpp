@@ -48,6 +48,7 @@ namespace
 
 		ParamsPgnEnableListsResponse params{};
 		EXPECT_TRUE(params.isSynced());
+		EXPECT_TRUE(params.isStoreSynced());
 
 		SupportedPgnListResult supported{};
 		EXPECT_TRUE(supported.entries.empty());
